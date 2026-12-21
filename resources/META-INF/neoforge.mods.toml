@@ -1,0 +1,47 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+issueTrackerURL=""
+
+[[mixins]]
+config="starnav.mixins.json"
+
+[[mods]]
+modId="starnav"
+version="0.5.0-beta.1"
+displayName="StarNav: Celestial Navigation"
+description='''
+Ультра-реалистичная навигация: секстант, астролябия, Полярная звезда,
+солнечные часы, морской компас в масляном корпусе и рисуемая вручную карта.
+Координаты убраны из F3 - ориентируйтесь по небу, как настоящие мореплаватели.
+Полная интеграция крафтов с Create.
+'''
+authors="v0"
+
+[[dependencies.starnav]]
+modId="patchouli"
+type="optional"
+versionRange="[1.21.1-92,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.starnav]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.starnav]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.starnav]]
+modId="create"
+type="required"
+versionRange="[6.0,)"
+ordering="AFTER"
+side="BOTH"

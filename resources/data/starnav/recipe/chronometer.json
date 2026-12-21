@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": { "item": "create:precision_mechanism" },
+    "B": { "item": "create:brass_ingot" },
+    "G": { "item": "minecraft:glass_pane" },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "pattern": [
+    " G ",
+    "BPB",
+    " R "
+  ],
+  "result": {
+    "id": "starnav:chronometer",
+    "count": 1
+  }
+}

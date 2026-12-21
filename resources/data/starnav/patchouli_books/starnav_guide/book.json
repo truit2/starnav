@@ -1,0 +1,15 @@
+{
+  "name": "starnav.book.name",
+  "landing_text": "starnav.book.landing",
+  "use_resource_pack": true,
+  "model": "patchouli:book_brown",
+  "use_blocky_font": false,
+  "show_progress": false,
+  "creative_tab": "starnav:main",
+  "text_color": "231e14",
+  "sepia_tone": true,
+  "show_toasts": true,
+  "is_enabled": true,
+  "version": 1,
+  "subtitle": "1.0"
+}

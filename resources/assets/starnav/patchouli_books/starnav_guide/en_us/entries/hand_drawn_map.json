@@ -1,0 +1,10 @@
+{
+  "name": "Hand-Drawn Map",
+  "icon": "starnav:hand_drawn_map",
+  "category": "starnav:navigation",
+  "sortnum": 5,
+  "pages": [
+    { "type": "patchouli:text", "text": "$(bold)The hand-drawn map$() is a blank canvas you fill in yourself with ink and paint as you explore.$(br2)No auto-mapping - only what you actually draw.$(br2)You can place markers - tree, rock, house, and more - on top of your drawing." },
+    { "type": "patchouli:text", "text": "Parchment and charcoal." }
+  ]
+}

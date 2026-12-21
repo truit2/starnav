@@ -1,0 +1,62 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:brass_sheet"
+  },
+  "transitional_item": {
+    "id": "starnav:incomplete_compass_housing"
+  },
+  "sequence": [
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass_housing"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass_housing"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass_housing"
+        },
+        {
+          "item": "minecraft:glass_pane"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass_housing"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass_housing"
+        },
+        {
+          "item": "minecraft:slime_ball"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass_housing"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "starnav:compass_housing"
+    }
+  ],
+  "loops": 1
+}

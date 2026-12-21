@@ -1,0 +1,6 @@
+{
+  "name": "Navigation",
+  "description": "Instruments for finding latitude, longitude, and heading without a map screen.",
+  "icon": "starnav:sextant",
+  "sortnum": 0
+}

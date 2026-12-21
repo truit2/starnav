@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " n ",
+    "sss"
+  ],
+  "key": {
+    "n": {
+      "item": "starnav:iron_needle"
+    },
+    "s": {
+      "item": "minecraft:smooth_stone"
+    }
+  },
+  "result": {
+    "id": "starnav:sundial"
+  }
+}

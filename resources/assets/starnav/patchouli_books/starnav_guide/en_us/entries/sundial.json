@@ -1,0 +1,11 @@
+{
+  "name": "Sundial",
+  "icon": "starnav:sundial",
+  "category": "starnav:navigation",
+  "sortnum": 3,
+  "pages": [
+    { "type": "patchouli:text", "text": "$(bold)The sundial$() (gnomon) only works during the day, under open sky.$(br2)The shadow's direction gives you rough local time and heading:$(br)$(li)Morning: shadow points west$(li)Evening: shadow points east$(li)Near noon: barely any shadow" },
+    { "type": "patchouli:text", "text": "$(bold)Key for longitude:$()$(br2)The sundial reveals $(italic)local apparent noon$() - the moment the sun is directly overhead at your exact spot (adjusted for your X coordinate).$(br2)Compare that moment against the chronometer's reading to work out your longitude. See the Chronometer page." },
+    { "type": "patchouli:text", "text": "A stone dial face with a gnomon." }
+  ]
+}

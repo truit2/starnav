@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "power=0": {
+      "model": "starnav:block/sundial"
+    },
+    "power=1": {
+      "model": "starnav:block/sundial"
+    },
+    "power=2": {
+      "model": "starnav:block/sundial"
+    },
+    "power=3": {
+      "model": "starnav:block/sundial"
+    },
+    "power=4": {
+      "model": "starnav:block/sundial"
+    },
+    "power=5": {
+      "model": "starnav:block/sundial"
+    },
+    "power=6": {
+      "model": "starnav:block/sundial"
+    },
+    "power=7": {
+      "model": "starnav:block/sundial"
+    },
+    "power=8": {
+      "model": "starnav:block/sundial"
+    },
+    "power=9": {
+      "model": "starnav:block/sundial"
+    },
+    "power=10": {
+      "model": "starnav:block/sundial"
+    },
+    "power=11": {
+      "model": "starnav:block/sundial"
+    },
+    "power=12": {
+      "model": "starnav:block/sundial"
+    },
+    "power=13": {
+      "model": "starnav:block/sundial"
+    },
+    "power=14": {
+      "model": "starnav:block/sundial"
+    },
+    "power=15": {
+      "model": "starnav:block/sundial"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Sextant",
+  "icon": "starnav:sextant",
+  "category": "starnav:navigation",
+  "sortnum": 0,
+  "advancement": "",
+  "priority": true,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)The sextant$() measures the angular altitude of a celestial body above the horizon.$(br2)At night it reads the altitude of Polaris. During the day, it reads the Sun's altitude and azimuth.$(br2)Only works under open sky."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(bold)Working out your latitude:$()$(br)World formula: $(li)latitude = 45 - Z/100$(br2)Example: the sextant reads 48.9\u00b0 at night.$(br)48.9 = 45 - Z/100$(br)Z = (45 - 48.9) * 100 = -390$(br2)So you're at Z = -390 (390 blocks north of spawn)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Assembled from lenses and brass fittings."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Astrolabe",
+  "icon": "starnav:astrolabe",
+  "category": "starnav:navigation",
+  "sortnum": 1,
+  "pages": [
+    { "type": "patchouli:text", "text": "$(bold)The astrolabe$() also finds latitude at night, but coarser than the sextant - it gives a $(italic)band$() 256 blocks wide (\"48th parallel north\") rather than an exact number.$(br2)You must stand still under open sky.$(br2)Upside: no mental math, straight to the answer." },
+    { "type": "patchouli:text", "text": "$(bold)Formula:$()$(br2)parallel = floor(|Z| / 256)$(br)hemisphere = north if Z is negative, south if positive$(br2)$(bold)Worked example:$()$(br)Z = -600 -> |Z|/256 = 2.34 -> parallel 2, north -> somewhere between Z=-512 and Z=-768." },
+    { "type": "patchouli:text", "text": "An engraved disc with a rotating alidade." }
+  ]
+}

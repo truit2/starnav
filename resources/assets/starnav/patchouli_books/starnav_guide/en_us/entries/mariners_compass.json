@@ -1,0 +1,10 @@
+{
+  "name": "Mariner's Compass",
+  "icon": "starnav:mariners_compass",
+  "category": "starnav:navigation",
+  "sortnum": 2,
+  "pages": [
+    { "type": "patchouli:text", "text": "$(bold)The mariner's compass$() shows the heading you're facing: north, south, east, west, and the points between.$(br2)It's a tool for $(italic)orientation$(), not for finding your position - unlike the sextant and astrolabe, it won't tell you where you are." },
+    { "type": "patchouli:text", "text": "A brass housing, a needle, and glass." }
+  ]
+}

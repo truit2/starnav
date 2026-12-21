@@ -1,0 +1,26 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "pattern": [
+    "  s",
+    " bg",
+    "bdb"
+  ],
+  "key": {
+    "s": {
+      "item": "minecraft:spyglass"
+    },
+    "b": {
+      "item": "create:brass_sheet"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "d": {
+      "item": "starnav:engraved_dial"
+    }
+  },
+  "result": {
+    "id": "starnav:sextant"
+  }
+}

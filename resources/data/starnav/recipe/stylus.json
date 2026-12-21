@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "f",
+    "n",
+    "s"
+  ],
+  "key": {
+    "f": {
+      "item": "minecraft:flint"
+    },
+    "n": {
+      "item": "minecraft:iron_nugget"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "starnav:stylus"
+  }
+}

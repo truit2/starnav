@@ -1,0 +1,34 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "starnav:iron_needle"
+  },
+  "transitional_item": {
+    "id": "starnav:incomplete_magnetized_needle"
+  },
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "keep_held_item": true,
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_magnetized_needle"
+        },
+        {
+          "item": "minecraft:lodestone"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_magnetized_needle"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "starnav:magnetized_needle"
+    }
+  ],
+  "loops": 4
+}

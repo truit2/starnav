@@ -1,0 +1,23 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "pattern": [
+    " b ",
+    "bdb",
+    " n "
+  ],
+  "key": {
+    "b": {
+      "item": "create:brass_sheet"
+    },
+    "d": {
+      "item": "starnav:engraved_dial"
+    },
+    "n": {
+      "item": "starnav:magnetized_needle"
+    }
+  },
+  "result": {
+    "id": "starnav:astrolabe"
+  }
+}

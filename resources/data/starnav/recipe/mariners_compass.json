@@ -1,0 +1,78 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "starnav:compass_housing"
+  },
+  "transitional_item": {
+    "id": "starnav:incomplete_compass"
+  },
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass"
+        },
+        {
+          "item": "starnav:oil_flask"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass"
+        },
+        {
+          "item": "starnav:magnetized_needle"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass"
+        },
+        {
+          "item": "starnav:engraved_dial"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "starnav:incomplete_compass"
+        }
+      ],
+      "results": [
+        {
+          "id": "starnav:incomplete_compass"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "starnav:mariners_compass"
+    }
+  ],
+  "loops": 1
+}
