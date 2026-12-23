@@ -1,18 +1,5 @@
 /*
  * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  com.mojang.math.Axis
- *  net.minecraft.client.Minecraft
- *  net.minecraft.client.gui.GuiGraphics
- *  net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
- *  net.minecraft.network.chat.Component
- *  net.minecraft.network.protocol.common.custom.CustomPacketPayload
- *  net.minecraft.util.Mth
- *  net.minecraft.world.entity.player.Inventory
- *  net.minecraft.world.inventory.AbstractContainerMenu
- *  net.minecraft.world.item.Item
- *  net.neoforged.neoforge.network.PacketDistributor
  */
 package com.starnav.client.screen;
 
@@ -27,37 +14,55 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+/**
+ * The cartographer's workbench: source map on the left, target map on the right, the player's
+ * inventory between the two control groups. Fits a 427x240 GUI (854x480 at GUI scale 2).
+ * Slot positions must match {@link MapTransferMenu}.
+ */
 public final class MapTransferScreen
 extends AbstractContainerScreen<MapTransferMenu> {
-    private static final int LEFT_X = 14;
-    private static final int RIGHT_X = 194;
-    private static final int CANVAS_Y = 48;
+    static final int IMAGE_W = 372;
+    static final int IMAGE_H = 232;
+    private static final int LEFT_X = 8;
+    private static final int RIGHT_X = 200;
+    private static final int CANVAS_Y = 44;
     private static final int CANVAS_W = 164;
-    private static final int CANVAS_H = 126;
+    private static final int CANVAS_H = 98;
     private static final double MIN_ZOOM = 0.1;
     private static final double MAX_ZOOM = 12.0;
-    private static final int COMPASS_R = 14;
-    private static final int PARCHMENT = -1517136;
     private static final int INK = -14412017;
-    private static final int SHADOW = -15725816;
-    private static final int WOOD = -14018032;
-    private static final int WALNUT = -11915232;
-    private static final int WALNUT_HOVER = -10798555;
-    private static final int BRASS = -6655692;
-    private static final int BRASS_LIGHT = -3102628;
-    private static final int IVORY = -989753;
-    private static final int RED = -5162450;
     private static final int SELECT = -1456277;
+    /** Control rectangles in screen-local coordinates: x, y, width, height. */
+    private static final int[] RECT = new int[]{8, 150, 28, 20};
+    private static final int[] CIRCLE = new int[]{39, 150, 28, 20};
+    private static final int[] LASSO = new int[]{70, 150, 28, 20};
+    private static final int[] SRC_OUT = new int[]{8, 174, 28, 20};
+    private static final int[] SRC_FIT = new int[]{39, 174, 28, 20};
+    private static final int[] SRC_IN = new int[]{70, 174, 28, 20};
+    private static final int[] DST_OUT = new int[]{274, 150, 28, 20};
+    private static final int[] DST_FIT = new int[]{305, 150, 28, 20};
+    private static final int[] DST_IN = new int[]{336, 150, 28, 20};
+    private static final int[] APPLY = new int[]{274, 174, 90, 22};
+    private static final int[] SWAP = new int[]{178, CANVAS_Y + CANVAS_H / 2 - 12, 16, 24};
+    private static final ResourceLocation ICON_RECT = MapUi.icon("shape_rect");
+    private static final ResourceLocation ICON_CIRCLE = MapUi.icon("shape_circle");
+    private static final ResourceLocation ICON_LASSO = MapUi.icon("shape_lasso");
+    private static final ResourceLocation ICON_FIT = MapUi.icon("zoom_fit");
+    private static final ResourceLocation ICON_SWAP = MapUi.icon("swap");
+    private static final ResourceLocation ICON_APPLY = MapUi.icon("apply_arrow");
+    private static final ResourceLocation ICON_SLOT = MapUi.icon("slot_map");
     private Shape shape = Shape.RECTANGLE;
     private int startX;
     private int startY;
@@ -83,12 +88,12 @@ extends AbstractContainerScreen<MapTransferMenu> {
 
     public MapTransferScreen(MapTransferMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageWidth = 372;
-        this.imageHeight = 274;
-        this.titleLabelX = 46;
-        this.titleLabelY = 11;
+        this.imageWidth = IMAGE_W;
+        this.imageHeight = IMAGE_H;
+        this.titleLabelX = 9;
+        this.titleLabelY = 8;
         this.inventoryLabelX = 105;
-        this.inventoryLabelY = 183;
+        this.inventoryLabelY = 140;
     }
 
     protected void init() {
@@ -137,8 +142,8 @@ extends AbstractContainerScreen<MapTransferMenu> {
         }
         double centerX = (double)(bounds.minX + bounds.maxX + 1) / 2.0;
         double centerY = (double)(bounds.minY + bounds.maxY + 1) / 2.0;
-        double zoomX = 148.0 / (double)Math.max(1, bounds.maxX - bounds.minX + 1);
-        double zoomY = 110.0 / (double)Math.max(1, bounds.maxY - bounds.minY + 1);
+        double zoomX = (double)(CANVAS_W - 16) / (double)Math.max(1, bounds.maxX - bounds.minX + 1);
+        double zoomY = (double)(CANVAS_H - 16) / (double)Math.max(1, bounds.maxY - bounds.minY + 1);
         double zoom = Mth.clamp((double)Math.min(zoomX, zoomY), (double)0.1, (double)5.0);
         if (source) {
             this.sourceCenterX = centerX;
@@ -180,122 +185,183 @@ extends AbstractContainerScreen<MapTransferMenu> {
         super.render(g, mouseX, mouseY, partialTick);
         this.drawControls(g, mouseX, mouseY);
         this.renderTooltip(g, mouseX, mouseY);
+        if (this.menu.getCarried().isEmpty() && (this.hoveredSlot == null || !this.hoveredSlot.hasItem())) {
+            List<Component> lines = this.controlTooltip(mouseX, mouseY);
+            if (!lines.isEmpty()) {
+                g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+            }
+        }
     }
 
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, -989753, false);
-        g.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -3688554, false);
+        MapUi.fitted(g, this.font, this.title, this.titleLabelX, this.titleLabelY, 150, MapUi.IVORY, false);
+        MapUi.fitted(g, this.font, Component.translatable("starnav.map_transfer.source"), 30, 28, 136, MapUi.LABEL, false);
+        Component target = Component.translatable("starnav.map_transfer.target");
+        int width = Math.min(136, this.font.width(target));
+        MapUi.fitted(g, this.font, target, 340 - width, 28, 136, MapUi.LABEL, false);
+        if (this.hasSelection()) {
+            Component scale = Component.translatable("starnav.map_transfer.scale", Math.round(this.transferScale * 100.0));
+            MapUi.fitted(g, this.font, scale, APPLY[0], APPLY[1] + APPLY[3] + 6, APPLY[2], MapUi.LABEL, true);
+        }
+        int hintY = SRC_OUT[1] + SRC_OUT[3] + 4;
+        MapUi.wrapped(g, this.font, Component.translatable(this.hasSelection() ? "starnav.map_transfer.target_hint" : "starnav.map_transfer.source_hint"), 8, hintY, 92, IMAGE_H - 4 - hintY, MapUi.LABEL);
     }
 
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        g.fill(this.leftPos, this.topPos, this.leftPos + this.imageWidth, this.topPos + this.imageHeight, -14018032);
-        g.renderOutline(this.leftPos, this.topPos, this.imageWidth, this.imageHeight, -6655692);
-        g.fill(this.leftPos + 4, this.topPos + 4, this.leftPos + this.imageWidth - 4, this.topPos + 34, -11915232);
-        g.fill(this.leftPos + 7, this.topPos + 36, this.leftPos + this.imageWidth - 7, this.topPos + 38, -15725816);
-        this.drawCanvasFrame(g, 14, (Component)Component.translatable((String)"starnav.map_transfer.source"));
-        this.drawCanvasFrame(g, 194, (Component)Component.translatable((String)"starnav.map_transfer.target"));
-        this.drawMap(g, ((MapTransferMenu)this.menu).sourceData(), 14, this.sourceCenterX, this.sourceCenterY, this.sourceZoom);
-        this.drawMap(g, ((MapTransferMenu)this.menu).targetData(), 194, this.targetCenterX, this.targetCenterY, this.targetZoom);
+        int x = this.leftPos;
+        int y = this.topPos;
+        MapUi.casing(g, x, y, this.imageWidth, this.imageHeight);
+        MapUi.bevel(g, x + 4, y + 4, this.imageWidth - 8, 16, MapUi.WOOD, MapUi.WOOD_LIGHT, MapUi.WOOD_DARK);
+        this.drawCanvasFrame(g, LEFT_X);
+        this.drawCanvasFrame(g, RIGHT_X);
+        this.drawMap(g, ((MapTransferMenu)this.menu).sourceData(), LEFT_X, this.sourceCenterX, this.sourceCenterY, this.sourceZoom);
+        this.drawMap(g, ((MapTransferMenu)this.menu).targetData(), RIGHT_X, this.targetCenterX, this.targetCenterY, this.targetZoom);
+        this.drawEmptyHint(g, 0, LEFT_X);
+        this.drawEmptyHint(g, 1, RIGHT_X);
         this.drawSelection(g);
         this.drawTransferPreview(g);
-        this.drawSlotFrame(g, 14, 18);
-        this.drawSlotFrame(g, 342, 18);
+        for (int i = 0; i < this.menu.slots.size(); ++i) {
+            this.drawSlotFrame(g, i);
+        }
         this.drawCompassPocket(g);
     }
 
-    private void drawControls(GuiGraphics g, int mouseX, int mouseY) {
-        this.button(g, mouseX, mouseY, 14, 178, 26, 18, "\u25a1", this.shape == Shape.RECTANGLE, true);
-        this.button(g, mouseX, mouseY, 43, 178, 26, 18, "\u25cb", this.shape == Shape.CIRCLE, true);
-        this.button(g, mouseX, mouseY, 72, 178, 26, 18, "\u2301", this.shape == Shape.LASSO, true);
-        this.button(g, mouseX, mouseY, 102, 178, 22, 18, "-", false, true);
-        this.button(g, mouseX, mouseY, 127, 178, 34, 18, "FIT", false, true);
-        this.button(g, mouseX, mouseY, 164, 178, 22, 18, "+", false, true);
-        this.button(g, mouseX, mouseY, 194, 178, 22, 18, "-", false, true);
-        this.button(g, mouseX, mouseY, 219, 178, 34, 18, "FIT", false, true);
-        this.button(g, mouseX, mouseY, 256, 178, 22, 18, "+", false, true);
-        this.button(g, mouseX, mouseY, 282, 178, 76, 18, Component.translatable((String)"starnav.map_transfer.apply").getString(), false, ((MapTransferMenu)this.menu).canApply() && this.hasSelection());
-        this.button(g, mouseX, mouseY, 174, 96, 24, 26, "\u21c4", false, true);
-        if (this.hasSelection()) {
-            g.drawCenteredString(this.font, Math.round(this.transferScale * 100.0) + "%", this.leftPos + 186, this.topPos + 165, -3102628);
+    private void drawEmptyHint(GuiGraphics g, int slot, int localX) {
+        if (((MapTransferMenu)this.menu).getSlot(slot).hasItem()) {
+            return;
         }
-    }
-
-    private void button(GuiGraphics g, int mouseX, int mouseY, int x, int y, int width, int height, String text, boolean selected, boolean active) {
-        int sx = this.leftPos + x;
-        int sy = this.topPos + y;
-        boolean hover = active && mouseX >= sx && mouseX < sx + width && mouseY >= sy && mouseY < sy + height;
-        g.fill(sx, sy, sx + width, sy + height, -15725816);
-        g.fill(sx + 1, sy + 1, sx + width - 1, sy + height - 1, selected ? -3102628 : -6655692);
-        g.fill(sx + 3, sy + 3, sx + width - 3, sy + height - 3, !active ? -13556193 : (hover ? -10798555 : -11915232));
-        g.fill(sx + 4, sy + 4, sx + width - 4, sy + 5, selected || hover ? -3102628 : -6655692);
-        g.drawCenteredString(this.font, text, sx + width / 2, sy + (height - 8) / 2, active ? -989753 : -9016741);
-    }
-
-    private void drawCanvasFrame(GuiGraphics g, int localX, Component label) {
         int x = this.leftPos + localX;
-        int y = this.topPos + 48;
-        g.fill(x - 3, y - 3, x + 164 + 3, y + 126 + 3, -15725816);
-        g.fill(x - 1, y - 1, x + 164 + 1, y + 126 + 1, -6655692);
-        g.fill(x, y, x + 164, y + 126, -1517136);
-        for (int lineY = y; lineY < y + 126; lineY += 14) {
-            g.fill(x, lineY, x + 164, lineY + 1, (lineY / 14 & 1) == 0 ? 174803499 : 106645040);
-        }
-        g.drawString(this.font, label, x, y - 13, -989753, false);
+        int y = this.topPos + CANVAS_Y + CANVAS_H / 2 - 4;
+        MapUi.fitted(g, this.font, Component.translatable("starnav.map_transfer.empty"), x + 4, y, CANVAS_W - 8, MapUi.PARCHMENT_DARK, true);
     }
 
-    private void drawSlotFrame(GuiGraphics g, int x, int y) {
-        g.fill((x += this.leftPos) - 2, (y += this.topPos) - 2, x + 18, y + 18, -15725816);
-        g.renderOutline(x - 3, y - 3, 22, 22, -6655692);
+    private void drawControls(GuiGraphics g, int mouseX, int mouseY) {
+        this.button(g, mouseX, mouseY, RECT, ICON_RECT, null, this.shape == Shape.RECTANGLE, true);
+        this.button(g, mouseX, mouseY, CIRCLE, ICON_CIRCLE, null, this.shape == Shape.CIRCLE, true);
+        this.button(g, mouseX, mouseY, LASSO, ICON_LASSO, null, this.shape == Shape.LASSO, true);
+        this.button(g, mouseX, mouseY, SRC_OUT, null, "-", false, true);
+        this.button(g, mouseX, mouseY, SRC_FIT, ICON_FIT, null, false, true);
+        this.button(g, mouseX, mouseY, SRC_IN, null, "+", false, true);
+        this.button(g, mouseX, mouseY, DST_OUT, null, "-", false, true);
+        this.button(g, mouseX, mouseY, DST_FIT, ICON_FIT, null, false, true);
+        this.button(g, mouseX, mouseY, DST_IN, null, "+", false, true);
+        this.button(g, mouseX, mouseY, SWAP, ICON_SWAP, null, false, true);
+        boolean canApply = ((MapTransferMenu)this.menu).canApply() && this.hasSelection();
+        int sx = this.leftPos + APPLY[0];
+        int sy = this.topPos + APPLY[1];
+        boolean hover = this.hit(mouseX, mouseY, APPLY);
+        MapUi.button(g, sx, sy, APPLY[2], APPLY[3], hover && canApply, canApply, canApply);
+        MapUi.blit(g, ICON_APPLY, sx + 3, sy + (APPLY[3] - 16) / 2, 16);
+        MapUi.fitted(g, this.font, Component.translatable("starnav.map_transfer.apply"), sx + 20, sy + (APPLY[3] - 8) / 2, APPLY[2] - 23, canApply ? MapUi.LABEL : MapUi.ANDESITE_LIGHT, true);
+    }
+
+    private void button(GuiGraphics g, int mouseX, int mouseY, int[] r, ResourceLocation icon, String text, boolean selected, boolean active) {
+        int sx = this.leftPos + r[0];
+        int sy = this.topPos + r[1];
+        boolean hover = active && this.hit(mouseX, mouseY, r);
+        MapUi.button(g, sx, sy, r[2], r[3], hover, selected, active);
+        if (icon != null) {
+            MapUi.icon(g, icon, sx, sy, r[2], r[3], selected);
+        } else {
+            g.drawString(this.font, text, sx + (r[2] - this.font.width(text) + 1) / 2, sy + (r[3] - 7) / 2, MapUi.LABEL, false);
+        }
+    }
+
+    private List<Component> controlTooltip(double mouseX, double mouseY) {
+        List<Component> lines = new ArrayList<Component>();
+        String key = null;
+        if (this.hit(mouseX, mouseY, RECT)) {
+            key = "starnav.map_transfer.rect";
+        } else if (this.hit(mouseX, mouseY, CIRCLE)) {
+            key = "starnav.map_transfer.circle";
+        } else if (this.hit(mouseX, mouseY, LASSO)) {
+            key = "starnav.map_transfer.lasso";
+        } else if (this.hit(mouseX, mouseY, SRC_OUT) || this.hit(mouseX, mouseY, DST_OUT)) {
+            key = "starnav.map_transfer.zoom_out";
+        } else if (this.hit(mouseX, mouseY, SRC_FIT) || this.hit(mouseX, mouseY, DST_FIT)) {
+            key = "starnav.map_transfer.fit";
+        } else if (this.hit(mouseX, mouseY, SRC_IN) || this.hit(mouseX, mouseY, DST_IN)) {
+            key = "starnav.map_transfer.zoom_in";
+        } else if (this.hit(mouseX, mouseY, SWAP)) {
+            key = "starnav.map_transfer.swap";
+        } else if (this.hit(mouseX, mouseY, APPLY)) {
+            lines.add(Component.translatable("starnav.map_transfer.apply_tip"));
+            if (!((MapTransferMenu)this.menu).canApply()) {
+                lines.add(Component.translatable("starnav.map_transfer.need_maps").withStyle(ChatFormatting.RED));
+            } else if (!this.hasSelection()) {
+                lines.add(Component.translatable("starnav.map_transfer.need_selection").withStyle(ChatFormatting.RED));
+            }
+            return lines;
+        } else if (this.hit(mouseX, mouseY, new int[]{MapTransferMenu.SOURCE_X, MapTransferMenu.MAP_SLOT_Y, 16, 16})) {
+            key = "starnav.map_transfer.source_slot";
+        } else if (this.hit(mouseX, mouseY, new int[]{MapTransferMenu.TARGET_X, MapTransferMenu.MAP_SLOT_Y, 16, 16})) {
+            key = "starnav.map_transfer.target_slot";
+        }
+        if (key != null) {
+            lines.add(Component.translatable(key));
+        }
+        return lines;
+    }
+
+    private void drawCanvasFrame(GuiGraphics g, int localX) {
+        int x = this.leftPos + localX;
+        int y = this.topPos + CANVAS_Y;
+        MapUi.bevel(g, x - 3, y - 3, CANVAS_W + 6, CANVAS_H + 6, MapUi.WOOD, MapUi.WOOD_LIGHT, MapUi.WOOD_DARK);
+        g.fill(x - 1, y - 1, x + CANVAS_W + 1, y + CANVAS_H + 1, MapUi.OUTLINE);
+        g.fill(x, y, x + CANVAS_W, y + CANVAS_H, MapUi.PARCHMENT);
+        g.fill(x, y, x + CANVAS_W, y + 1, MapUi.PARCHMENT_EDGE);
+        g.fill(x, y, x + 1, y + CANVAS_H, MapUi.PARCHMENT_EDGE);
+    }
+
+    private void drawSlotFrame(GuiGraphics g, int index) {
+        boolean mapSlot = index < 2;
+        int x = this.leftPos + this.menu.slots.get(index).x;
+        int y = this.topPos + this.menu.slots.get(index).y;
+        if (mapSlot) {
+            MapUi.bevel(g, x - 3, y - 3, 22, 22, MapUi.BRASS, MapUi.BRASS_LIGHT, MapUi.BRASS_DARK);
+        }
+        MapUi.inset(g, x - 1, y - 1, 18, 18, MapUi.ANDESITE_DARK);
+        if (mapSlot && !this.menu.getSlot(index).hasItem()) {
+            g.setColor(1.0f, 1.0f, 1.0f, 0.35f);
+            MapUi.blit(g, ICON_SLOT, x, y, 16);
+            g.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        }
     }
 
     private void drawCompassPocket(GuiGraphics g) {
         int cx = this.leftPos + this.imageWidth / 2;
-        int cy = this.topPos + 18;
-        MapTransferScreen.fillCircle(g, cx, cy, 17, -15725816);
-        MapTransferScreen.fillCircle(g, cx, cy, 15, -6655692);
-        MapTransferScreen.fillCircle(g, cx, cy, 13, this.hasCompass ? -989753 : -15331831);
+        int cy = this.topPos + 25;
+        MapUi.fillCircle(g, cx, cy, 14, MapUi.OUTLINE);
+        MapUi.fillCircle(g, cx, cy, 13, MapUi.BRASS);
+        MapUi.fillCircle(g, cx, cy, 11, MapUi.OUTLINE);
+        MapUi.fillCircle(g, cx, cy, 10, this.hasCompass ? MapUi.IVORY : MapUi.WOOD_DARK);
         if (this.hasCompass) {
             this.drawCompass(g, cx, cy);
         } else {
-            g.drawCenteredString(this.font, "+", cx, cy - 4, -3102628);
+            g.drawCenteredString(this.font, "+", cx, cy - 4, MapUi.BRASS_LIGHT);
         }
     }
 
     private void drawCompass(GuiGraphics g, int cx, int cy) {
         g.pose().pushPose();
         g.pose().translate((float)cx, (float)cy, 0.0f);
-        for (int degrees = 0; degrees < 360; degrees += 45) {
-            float angle = (float)Math.toRadians(degrees);
-            int radius = 10;
-            int x = Math.round(Mth.sin((float)angle) * (float)radius);
-            int y = -Math.round(Mth.cos((float)angle) * (float)radius);
-            g.fill(x, y, x + 1, y + 1, -10861006);
-        }
-        g.drawCenteredString(this.font, "N", 0, -13, -5162450);
         float yaw = Minecraft.getInstance().player == null ? 0.0f : Minecraft.getInstance().player.getYRot();
         g.pose().pushPose();
         g.pose().mulPose(Axis.ZP.rotationDegrees(yaw + 180.0f));
         g.fill(-1, -8, 2, 0, -2542038);
         g.fill(-1, 0, 2, 8, -14270901);
-        g.fill(-2, -2, 3, 3, -6655692);
+        g.fill(-2, -2, 3, 3, MapUi.BRASS);
         g.pose().popPose();
         g.pose().popPose();
-    }
-
-    private static void fillCircle(GuiGraphics g, int cx, int cy, int radius, int color) {
-        for (int y = -radius; y <= radius; ++y) {
-            int dx = (int)Math.sqrt(radius * radius - y * y);
-            g.fill(cx - dx, cy + y, cx + dx + 1, cy + y + 1, color);
-        }
     }
 
     private void drawMap(GuiGraphics g, MapCanvasData data, int localX, double centerX, double centerY, double zoom) {
         int clipX = this.leftPos + localX;
-        int clipY = this.topPos + 48;
-        int clipRight = clipX + 164;
-        int clipBottom = clipY + 126;
-        double screenCenterX = (double)clipX + 82.0;
-        double screenCenterY = (double)clipY + 63.0;
+        int clipY = this.topPos + CANVAS_Y;
+        int clipRight = clipX + CANVAS_W;
+        int clipBottom = clipY + CANVAS_H;
+        double screenCenterX = (double)clipX + (double)CANVAS_W / 2.0;
+        double screenCenterY = (double)clipY + (double)CANVAS_H / 2.0;
         g.enableScissor(clipX, clipY, clipRight, clipBottom);
         for (int screenY = clipY; screenY < clipBottom; ++screenY) {
             int worldY = Mth.floor((double)(centerY + ((double)screenY + 0.5 - screenCenterY) / zoom));
@@ -334,25 +400,25 @@ extends AbstractContainerScreen<MapTransferMenu> {
         if (!this.hasSelection() && !this.selecting) {
             return;
         }
-        int clipX = this.leftPos + 14;
-        int clipY = this.topPos + 48;
-        g.enableScissor(clipX, clipY, clipX + 164, clipY + 126);
+        int clipX = this.leftPos + LEFT_X;
+        int clipY = this.topPos + CANVAS_Y;
+        g.enableScissor(clipX, clipY, clipX + CANVAS_W, clipY + CANVAS_H);
         if (this.shape == Shape.LASSO) {
             for (int i = 1; i < this.lasso.size(); ++i) {
                 Point a = this.lasso.get(i - 1);
                 Point b = this.lasso.get(i);
-                MapTransferScreen.drawLine(g, this.mapX(14, a.x, this.sourceCenterX, this.sourceZoom), this.mapY(a.y, this.sourceCenterY, this.sourceZoom), this.mapX(14, b.x, this.sourceCenterX, this.sourceZoom), this.mapY(b.y, this.sourceCenterY, this.sourceZoom), -1456277);
+                MapTransferScreen.drawLine(g, this.mapX(LEFT_X, a.x, this.sourceCenterX, this.sourceZoom), this.mapY(a.y, this.sourceCenterY, this.sourceZoom), this.mapX(LEFT_X, b.x, this.sourceCenterX, this.sourceZoom), this.mapY(b.y, this.sourceCenterY, this.sourceZoom), -1456277);
             }
             if (!this.selecting && this.lasso.size() > 2) {
                 Point a = this.lasso.get(this.lasso.size() - 1);
                 Point b = this.lasso.get(0);
-                MapTransferScreen.drawLine(g, this.mapX(14, a.x, this.sourceCenterX, this.sourceZoom), this.mapY(a.y, this.sourceCenterY, this.sourceZoom), this.mapX(14, b.x, this.sourceCenterX, this.sourceZoom), this.mapY(b.y, this.sourceCenterY, this.sourceZoom), -1456277);
+                MapTransferScreen.drawLine(g, this.mapX(LEFT_X, a.x, this.sourceCenterX, this.sourceZoom), this.mapY(a.y, this.sourceCenterY, this.sourceZoom), this.mapX(LEFT_X, b.x, this.sourceCenterX, this.sourceZoom), this.mapY(b.y, this.sourceCenterY, this.sourceZoom), -1456277);
             }
         } else {
             Bounds b = this.bounds();
-            int x0 = this.mapX(14, b.minX, this.sourceCenterX, this.sourceZoom);
+            int x0 = this.mapX(LEFT_X, b.minX, this.sourceCenterX, this.sourceZoom);
             int y0 = this.mapY(b.minY, this.sourceCenterY, this.sourceZoom);
-            int x1 = this.mapX(14, b.maxX + 1, this.sourceCenterX, this.sourceZoom);
+            int x1 = this.mapX(LEFT_X, b.maxX + 1, this.sourceCenterX, this.sourceZoom);
             int y1 = this.mapY(b.maxY + 1, this.sourceCenterY, this.sourceZoom);
             if (this.shape == Shape.RECTANGLE) {
                 g.renderOutline(x0, y0, x1 - x0, y1 - y0, -1456277);
@@ -370,27 +436,27 @@ extends AbstractContainerScreen<MapTransferMenu> {
         Bounds b = this.bounds();
         int outW = Math.max(1, (int)Math.round((double)b.width() * this.transferScale));
         int outH = Math.max(1, (int)Math.round((double)b.height() * this.transferScale));
-        int clipX = this.leftPos + 194;
-        int clipY = this.topPos + 48;
+        int clipX = this.leftPos + RIGHT_X;
+        int clipY = this.topPos + CANVAS_Y;
         MapCanvasData source = ((MapTransferMenu)this.menu).sourceData();
-        g.enableScissor(clipX, clipY, clipX + 164, clipY + 126);
-        for (int screenY = clipY; screenY < clipY + 126; ++screenY) {
-            int targetY = Mth.floor((double)(this.targetCenterY + ((double)screenY + 0.5 - ((double)clipY + 63.0)) / this.targetZoom));
+        g.enableScissor(clipX, clipY, clipX + CANVAS_W, clipY + CANVAS_H);
+        for (int screenY = clipY; screenY < clipY + CANVAS_H; ++screenY) {
+            int targetY = Mth.floor((double)(this.targetCenterY + ((double)screenY + 0.5 - ((double)clipY + (double)CANVAS_H / 2.0)) / this.targetZoom));
             int dy = targetY - this.pasteY;
             if (dy < 0 || dy >= outH) continue;
             int sourceY = b.minY + Math.min(b.height() - 1, (int)Math.floor((double)dy / this.transferScale));
-            for (int screenX = clipX; screenX < clipX + 164; ++screenX) {
+            for (int screenX = clipX; screenX < clipX + CANVAS_W; ++screenX) {
                 int color;
                 int sourceX;
-                int targetX = Mth.floor((double)(this.targetCenterX + ((double)screenX + 0.5 - ((double)clipX + 82.0)) / this.targetZoom));
+                int targetX = Mth.floor((double)(this.targetCenterX + ((double)screenX + 0.5 - ((double)clipX + (double)CANVAS_W / 2.0)) / this.targetZoom));
                 int dx = targetX - this.pasteX;
                 if (dx < 0 || dx >= outW || !this.contains(sourceX = b.minX + Math.min(b.width() - 1, (int)Math.floor((double)dx / this.transferScale)), sourceY) || (color = source.getPixel(sourceX, sourceY)) == 0) continue;
                 g.fill(screenX, screenY, screenX + 1, screenY + 1, color);
             }
         }
-        int x0 = this.mapX(194, this.pasteX, this.targetCenterX, this.targetZoom);
+        int x0 = this.mapX(RIGHT_X, this.pasteX, this.targetCenterX, this.targetZoom);
         int y0 = this.mapY(this.pasteY, this.targetCenterY, this.targetZoom);
-        int x1 = this.mapX(194, this.pasteX + outW, this.targetCenterX, this.targetZoom);
+        int x1 = this.mapX(RIGHT_X, this.pasteX + outW, this.targetCenterX, this.targetZoom);
         int y1 = this.mapY(this.pasteY + outH, this.targetCenterY, this.targetZoom);
         g.renderOutline(x0, y0, x1 - x0, y1 - y0, -1456277);
         g.disableScissor();
@@ -398,50 +464,50 @@ extends AbstractContainerScreen<MapTransferMenu> {
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (this.hit(mouseX, mouseY, 14, 178, 26, 18)) {
+            if (this.hit(mouseX, mouseY, RECT)) {
                 this.shape = Shape.RECTANGLE;
                 this.clearSelection();
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 43, 178, 26, 18)) {
+            if (this.hit(mouseX, mouseY, CIRCLE)) {
                 this.shape = Shape.CIRCLE;
                 this.clearSelection();
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 72, 178, 26, 18)) {
+            if (this.hit(mouseX, mouseY, LASSO)) {
                 this.shape = Shape.LASSO;
                 this.clearSelection();
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 102, 178, 22, 18)) {
+            if (this.hit(mouseX, mouseY, SRC_OUT)) {
                 this.sourceZoom = MapTransferScreen.clampZoom(this.sourceZoom / 1.35);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 127, 178, 34, 18)) {
+            if (this.hit(mouseX, mouseY, SRC_FIT)) {
                 this.fitMap(((MapTransferMenu)this.menu).sourceData(), true);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 164, 178, 22, 18)) {
+            if (this.hit(mouseX, mouseY, SRC_IN)) {
                 this.sourceZoom = MapTransferScreen.clampZoom(this.sourceZoom * 1.35);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 194, 178, 22, 18)) {
+            if (this.hit(mouseX, mouseY, DST_OUT)) {
                 this.targetZoom = MapTransferScreen.clampZoom(this.targetZoom / 1.35);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 219, 178, 34, 18)) {
+            if (this.hit(mouseX, mouseY, DST_FIT)) {
                 this.fitMap(((MapTransferMenu)this.menu).targetData(), false);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 256, 178, 22, 18)) {
+            if (this.hit(mouseX, mouseY, DST_IN)) {
                 this.targetZoom = MapTransferScreen.clampZoom(this.targetZoom * 1.35);
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 282, 178, 76, 18) && ((MapTransferMenu)this.menu).canApply() && this.hasSelection()) {
+            if (this.hit(mouseX, mouseY, APPLY) && ((MapTransferMenu)this.menu).canApply() && this.hasSelection()) {
                 this.applyTransfer();
                 return true;
             }
-            if (this.hit(mouseX, mouseY, 174, 96, 24, 26)) {
+            if (this.hit(mouseX, mouseY, SWAP)) {
                 if (this.minecraft != null && this.minecraft.gameMode != null) {
                     this.minecraft.gameMode.handleInventoryButtonClick(((MapTransferMenu)this.menu).containerId, 0);
                     this.clearSelection();
@@ -449,20 +515,20 @@ extends AbstractContainerScreen<MapTransferMenu> {
                 return true;
             }
         }
-        if (this.insideCanvas(mouseX, mouseY, 14) && (button == 1 || button == 2)) {
+        if (this.insideCanvas(mouseX, mouseY, LEFT_X) && (button == 1 || button == 2)) {
             this.panningLeft = true;
             this.selecting = false;
             this.moving = false;
             return true;
         }
-        if (this.insideCanvas(mouseX, mouseY, 194) && (button == 1 || button == 2)) {
+        if (this.insideCanvas(mouseX, mouseY, RIGHT_X) && (button == 1 || button == 2)) {
             this.panningRight = true;
             this.selecting = false;
             this.moving = false;
             return true;
         }
-        if (this.insideCanvas(mouseX, mouseY, 14) && button == 0 && ((MapTransferMenu)this.menu).getSlot(0).hasItem()) {
-            this.startX = this.endX = this.canvasX(mouseX, 14, this.sourceCenterX, this.sourceZoom);
+        if (this.insideCanvas(mouseX, mouseY, LEFT_X) && button == 0 && ((MapTransferMenu)this.menu).getSlot(0).hasItem()) {
+            this.startX = this.endX = this.canvasX(mouseX, LEFT_X, this.sourceCenterX, this.sourceZoom);
             this.startY = this.endY = this.canvasY(mouseY, this.sourceCenterY, this.sourceZoom);
             this.lasso.clear();
             if (this.shape == Shape.LASSO) {
@@ -471,11 +537,11 @@ extends AbstractContainerScreen<MapTransferMenu> {
             this.selecting = true;
             return true;
         }
-        if (this.insideCanvas(mouseX, mouseY, 194) && button == 0 && this.hasSelection()) {
+        if (this.insideCanvas(mouseX, mouseY, RIGHT_X) && button == 0 && this.hasSelection()) {
             Bounds b = this.bounds();
             int outW = Math.max(1, (int)Math.round((double)b.width() * this.transferScale));
             int outH = Math.max(1, (int)Math.round((double)b.height() * this.transferScale));
-            int targetX = this.canvasX(mouseX, 194, this.targetCenterX, this.targetZoom);
+            int targetX = this.canvasX(mouseX, RIGHT_X, this.targetCenterX, this.targetZoom);
             int targetY = this.canvasY(mouseY, this.targetCenterY, this.targetZoom);
             this.pasteX = targetX - outW / 2;
             this.pasteY = targetY - outH / 2;
@@ -497,7 +563,7 @@ extends AbstractContainerScreen<MapTransferMenu> {
             return true;
         }
         if (this.selecting) {
-            this.endX = this.canvasX(mouseX, 14, this.sourceCenterX, this.sourceZoom);
+            this.endX = this.canvasX(mouseX, LEFT_X, this.sourceCenterX, this.sourceZoom);
             this.endY = this.canvasY(mouseY, this.sourceCenterY, this.sourceZoom);
             if (this.shape == Shape.LASSO && !this.lasso.isEmpty()) {
                 Point last = this.lasso.get(this.lasso.size() - 1);
@@ -529,15 +595,15 @@ extends AbstractContainerScreen<MapTransferMenu> {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (this.insideCanvas(mouseX, mouseY, 194) && this.hasSelection()) {
+        if (this.insideCanvas(mouseX, mouseY, RIGHT_X) && this.hasSelection()) {
             this.transferScale = Mth.clamp((double)(this.transferScale + (scrollY > 0.0 ? 0.1 : -0.1)), (double)0.2, (double)5.0);
             return true;
         }
-        if (this.insideCanvas(mouseX, mouseY, 14)) {
+        if (this.insideCanvas(mouseX, mouseY, LEFT_X)) {
             this.sourceZoom = MapTransferScreen.clampZoom(this.sourceZoom * (scrollY > 0.0 ? 1.2 : 0.8333333333333334));
             return true;
         }
-        if (this.insideCanvas(mouseX, mouseY, 194)) {
+        if (this.insideCanvas(mouseX, mouseY, RIGHT_X)) {
             this.targetZoom = MapTransferScreen.clampZoom(this.targetZoom * (scrollY > 0.0 ? 1.2 : 0.8333333333333334));
             return true;
         }
@@ -548,7 +614,11 @@ extends AbstractContainerScreen<MapTransferMenu> {
         return Mth.clamp((double)zoom, (double)0.1, (double)12.0);
     }
 
-    private boolean hit(double mouseX, double mouseY, int x, int y, int width, int height) {
+    private boolean hit(double mouseX, double mouseY, int[] r) {
+        int x = r[0];
+        int y = r[1];
+        int width = r[2];
+        int height = r[3];
         int sx = this.leftPos + x;
         int sy = this.topPos + y;
         return mouseX >= (double)sx && mouseX < (double)(sx + width) && mouseY >= (double)sy && mouseY < (double)(sy + height);
@@ -669,24 +739,24 @@ extends AbstractContainerScreen<MapTransferMenu> {
 
     private boolean insideCanvas(double mouseX, double mouseY, int localX) {
         int x = this.leftPos + localX;
-        int y = this.topPos + 48;
-        return mouseX >= (double)x && mouseX < (double)(x + 164) && mouseY >= (double)y && mouseY < (double)(y + 126);
+        int y = this.topPos + CANVAS_Y;
+        return mouseX >= (double)x && mouseX < (double)(x + CANVAS_W) && mouseY >= (double)y && mouseY < (double)(y + CANVAS_H);
     }
 
     private int mapX(int localX, int worldX, double centerX, double zoom) {
-        return this.leftPos + localX + 82 + (int)Math.round(((double)worldX - centerX) * zoom);
+        return this.leftPos + localX + CANVAS_W / 2 + (int)Math.round(((double)worldX - centerX) * zoom);
     }
 
     private int mapY(int worldY, double centerY, double zoom) {
-        return this.topPos + 48 + 63 + (int)Math.round(((double)worldY - centerY) * zoom);
+        return this.topPos + CANVAS_Y + CANVAS_H / 2 + (int)Math.round(((double)worldY - centerY) * zoom);
     }
 
     private int canvasX(double mouseX, int localX, double centerX, double zoom) {
-        return Mth.floor((double)(centerX + (mouseX - ((double)(this.leftPos + localX) + 82.0)) / zoom));
+        return Mth.floor((double)(centerX + (mouseX - ((double)(this.leftPos + localX) + (double)CANVAS_W / 2.0)) / zoom));
     }
 
     private int canvasY(double mouseY, double centerY, double zoom) {
-        return Mth.floor((double)(centerY + (mouseY - ((double)(this.topPos + 48) + 63.0)) / zoom));
+        return Mth.floor((double)(centerY + (mouseY - ((double)(this.topPos + CANVAS_Y) + (double)CANVAS_H / 2.0)) / zoom));
     }
 
     private static void drawLine(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {

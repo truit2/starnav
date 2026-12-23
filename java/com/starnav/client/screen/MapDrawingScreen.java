@@ -1,23 +1,5 @@
 /*
  * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  com.mojang.math.Axis
- *  net.minecraft.client.Minecraft
- *  net.minecraft.client.gui.GuiGraphics
- *  net.minecraft.client.gui.components.Button
- *  net.minecraft.client.gui.components.events.GuiEventListener
- *  net.minecraft.client.gui.screens.Screen
- *  net.minecraft.client.player.LocalPlayer
- *  net.minecraft.network.chat.Component
- *  net.minecraft.network.protocol.common.custom.CustomPacketPayload
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.util.Mth
- *  net.minecraft.world.InteractionHand
- *  net.minecraft.world.item.Item
- *  net.minecraft.world.item.ItemStack
- *  net.minecraft.world.item.Items
- *  net.neoforged.neoforge.network.PacketDistributor
  */
 package com.starnav.client.screen;
 
@@ -33,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -48,42 +31,44 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+/**
+ * The hand-drawn map editor. Layout: a tool rail on the left (tools, undo, hide, done), next to it an
+ * options column for the selected tool (brush shape, colours, size or map symbols), and the parchment
+ * filling the rest of the screen. The compass pocket slides in from the right edge of the parchment.
+ */
 public final class MapDrawingScreen
 extends Screen {
     private static final int TILE = 32;
-    private static final int ICON_SRC = 32;
-    private static final int ICON_SIZE = 16;
-    private static final int TOOL = 28;
-    private static final int GAP = 4;
-    private static final int RAIL_H = 44;
-    private static final int TRAY_H = 58;
-    private static final int TRAY_TAB_H = 18;
     private static final int MAX_BRUSH = 20;
-    private static final int TRAY_TOGGLE_W = 18;
-    private static final int TRAY_TOGGLE_H = 36;
     private static final int COMPASS_R = 27;
     private static final int DOCK_W = 88;
     private static final int DOCK_H = 78;
     private static final int DOCK_BUTTON_W = 20;
-    private static final int DOCK_BUTTON_H = 52;
+    private static final int DOCK_BUTTON_H = 28;
     private static final double MIN_ZOOM = 0.5;
     private static final double MAX_ZOOM = 8.0;
-    private static final int PARCHMENT = -1517136;
-    private static final int GRID = 609961520;
-    private static final int WALNUT = -14018032;
-    private static final int WALNUT_LIGHT = -11915232;
-    private static final int WALNUT_HOVER = -10798555;
-    private static final int BRASS = -6655692;
-    private static final int BRASS_LIGHT = -3102628;
-    private static final int IVORY = -989753;
-    private static final int RED = -5162450;
-    private static final ResourceLocation ICON_BRUSH = MapDrawingScreen.icon("tool_brush");
-    private static final ResourceLocation ICON_ERASER = MapDrawingScreen.icon("tool_eraser");
-    private static final ResourceLocation ICON_EYEDROPPER = MapDrawingScreen.icon("tool_eyedropper");
-    private static final ResourceLocation ICON_MARKER = MapDrawingScreen.icon("tool_marker");
-    private static final ResourceLocation[] BRUSH_ICONS = new ResourceLocation[]{MapDrawingScreen.icon("brush_hard_square"), MapDrawingScreen.icon("brush_soft_round"), MapDrawingScreen.icon("brush_calligraphy"), MapDrawingScreen.icon("brush_textured")};
+    /** Outer margin, rail width, tool button size and pitch, options column width, tray handle width. */
+    private static final int MARGIN = 4;
+    private static final int RAIL_W = 28;
+    private static final int TOOL = 20;
+    private static final int PITCH = 22;
+    private static final int OPT_W = 56;
+    private static final int HANDLE_W = 9;
+    private static final int SWATCH = 18;
+    private static final int GRID = 0x24A07E4E;
+    private static final ResourceLocation[] TOOL_ICONS = new ResourceLocation[]{MapUi.icon("tool_brush"), MapUi.icon("tool_eraser"), MapUi.icon("tool_eyedropper"), MapUi.icon("tool_marker"), MapUi.icon("tool_pan")};
+    private static final String[] TOOL_KEYS = new String[]{"starnav.tool.brush", "starnav.tool.eraser", "starnav.tool.eyedropper", "starnav.tool.marker", "starnav.tool.pan"};
+    private static final String[] TOOL_HINTS = new String[]{"starnav.hint.brush", "starnav.hint.eraser", "starnav.hint.eyedropper", "starnav.hint.marker", "starnav.hint.pan"};
+    private static final ResourceLocation ICON_UNDO = MapUi.icon("tool_undo");
+    private static final ResourceLocation ICON_DONE = MapUi.icon("icon_done");
+    private static final ResourceLocation ICON_HIDE = MapUi.icon("panel_hide");
+    private static final ResourceLocation ICON_SHOW = MapUi.icon("panel_show");
+    private static final ResourceLocation ICON_DOCK = MapUi.icon("dock_compass");
+    private static final ResourceLocation[] BRUSH_ICONS = new ResourceLocation[]{MapUi.icon("brush_hard_square"), MapUi.icon("brush_soft_round"), MapUi.icon("brush_calligraphy"), MapUi.icon("brush_textured")};
+    private static final String[] BRUSH_KEYS = new String[]{"starnav.brush.hard_square", "starnav.brush.soft_round", "starnav.brush.calligraphy", "starnav.brush.textured"};
     private static final ResourceLocation[] MARKER_ICONS = new ResourceLocation[MapMarkerType.values().length];
     private static final int[] SWATCHES = new int[]{-13621473, -9418964, -13275480, -9066033, -13214154, -9267881, -8947859, -3033492, -5162450, -989753};
+    private static final String[] SWATCH_KEYS = new String[]{"starnav.tool.charcoal", "starnav.tool.path", "starnav.tool.water", "starnav.color.shallows", "starnav.tool.forest", "starnav.tool.grass", "starnav.tool.mountain", "starnav.tool.sand", "starnav.color.red", "starnav.color.white"};
     private static final MapMarkerType[] MARKERS = new MapMarkerType[]{MapMarkerType.SPRUCE, MapMarkerType.BIRCH, MapMarkerType.OAK, MapMarkerType.DARK_OAK, MapMarkerType.ROCK, MapMarkerType.HOUSE, MapMarkerType.DANGER, MapMarkerType.CAMP, MapMarkerType.WATER_SOURCE};
     private final InteractionHand hand;
     private final Map<Long, int[]> tiles;
@@ -95,13 +80,13 @@ extends Screen {
     private int vpY;
     private int vpW;
     private int vpH;
-    private int railX;
-    private int railY;
-    private int railW;
-    private int railOpenY;
-    private int trayX;
-    private int trayY;
-    private int trayW;
+    private int panelX;
+    private int panelY;
+    private int panelW;
+    private int panelH;
+    private int optX;
+    private int optY;
+    private int swatchY;
     private int sliderX;
     private int sliderY;
     private int sliderW;
@@ -120,8 +105,6 @@ extends Screen {
     private boolean trayCollapsed;
     private boolean dockOpen;
     private boolean compassDocked;
-    private float panelSlide;
-    private float traySlide;
     private float dockSlide;
     private long lastFrameNanos;
     private boolean dirty;
@@ -134,21 +117,13 @@ extends Screen {
     private double compassGrabY;
     private double lastX = Double.NaN;
     private double lastY = Double.NaN;
-    private Button brushButton;
-    private Button eraserButton;
-    private Button eyedropperButton;
-    private Button markerButton;
-    private Button panButton;
+    private final List<Button> toolButtons = new ArrayList<Button>();
     private Button undoButton;
     private Button doneButton;
     private Button panelToggleButton;
     private Button trayToggleButton;
     private final List<Button> brushButtons = new ArrayList<Button>();
     private final List<Button> markerButtons = new ArrayList<Button>();
-
-    private static ResourceLocation icon(String name) {
-        return ResourceLocation.fromNamespaceAndPath((String)"starnav", (String)("textures/gui/map/" + name + ".png"));
-    }
 
     public MapDrawingScreen(InteractionHand hand) {
         super((Component)Component.translatable((String)"screen.starnav.map_drawing"));
@@ -169,68 +144,44 @@ extends Screen {
 
     protected void init() {
         this.clearWidgets();
+        this.toolButtons.clear();
         this.brushButtons.clear();
         this.markerButtons.clear();
         LocalPlayer player = Minecraft.getInstance().player;
         this.hasCompass = player != null && player.getInventory().hasAnyMatching(stack -> stack.is(Items.COMPASS) || stack.is((Item)ModItems.MARINERS_COMPASS.get()));
-        int margin = Math.max(12, this.width / 90);
-        this.railW = Math.min(590, this.width - 24);
-        this.railX = (this.width - this.railW) / 2;
-        this.railY = this.railOpenY = this.height - 44 - margin;
-        this.vpX = margin + 18;
-        this.vpY = margin + 12;
-        this.vpW = this.width - this.vpX * 2;
-        this.vpH = Math.max(100, this.height - this.vpY - margin - 8);
-        this.trayW = 270;
-        this.trayX = this.vpX + 8;
-        this.trayY = this.railY - 58 - 8;
-        if (this.compassCanvasX == Integer.MIN_VALUE || this.compassCanvasY == Integer.MIN_VALUE) {
-            this.compassCanvasX = this.screenX(this.vpX + this.vpW - 27 - 14);
-            this.compassCanvasY = this.screenY(this.vpY + 27 + 14);
+        for (Tool t : Tool.values()) {
+            this.toolButtons.add(this.addButton(TOOL, TOOL, b -> {
+                this.tool = t;
+                if (this.tool == Tool.BRUSH || this.tool == Tool.MARKER) {
+                    this.trayCollapsed = false;
+                }
+                this.updateUiLayout();
+            }));
         }
-        int x = this.railX + 12;
-        int y = this.railY + 8;
-        this.brushButton = this.addTool(x, y, Tool.BRUSH);
-        this.eraserButton = this.addTool(x += 32, y, Tool.ERASER);
-        this.eyedropperButton = this.addTool(x += 32, y, Tool.EYEDROPPER);
-        this.markerButton = this.addTool(x += 32, y, Tool.MARKER);
-        this.panButton = this.addTool(x += 32, y, Tool.PAN);
-        this.sliderX = x += 42;
-        this.sliderY = this.railY + 21;
-        this.sliderW = 78;
-        this.undoButton = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), b -> this.undoMarker()).bounds(x += this.sliderW + 50, y, 28, 28).build());
-        this.doneButton = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), b -> this.onClose()).bounds(x += 32, y, Math.max(56, this.railX + this.railW - 12 - x), 28).build());
-        int bx = this.trayX + 10;
-        int by = this.trayY + 25;
-        for (BrushType brushType : BrushType.values()) {
-            Button b2 = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), ignored -> {
-                this.brushType = brushType;
-            }).bounds(bx, by, 24, 24).build());
-            this.brushButtons.add(b2);
-            bx += 28;
+        this.undoButton = this.addButton(TOOL, TOOL, b -> this.undoMarker());
+        this.doneButton = this.addButton(TOOL, TOOL, b -> this.onClose());
+        this.panelToggleButton = this.addButton(TOOL, TOOL, b -> this.togglePanel());
+        this.trayToggleButton = this.addButton(HANDLE_W, 36, b -> this.toggleTray());
+        for (BrushType type : BrushType.values()) {
+            this.brushButtons.add(this.addButton(TOOL, TOOL, b -> {
+                this.brushType = type;
+            }));
         }
-        bx = this.trayX + 12;
-        by = this.trayY + 28;
-        for (Enum enum_ : MARKERS) {
-            Button b2 = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), arg_0 -> this.lambda$init$4((MapMarkerType)enum_, arg_0)).bounds(bx, by, 18, 18).build());
-            this.markerButtons.add(b2);
-            bx += 22;
+        for (MapMarkerType type : MARKERS) {
+            this.markerButtons.add(this.addButton(TOOL, TOOL, b -> {
+                this.markerType = type;
+            }));
         }
-        this.panelToggleButton = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), b -> this.togglePanel()).bounds(this.railX + this.railW - 96, this.railOpenY - 20, 92, 18).build());
-        this.trayToggleButton = (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), b -> this.toggleTray()).bounds(this.trayX + this.trayW - 2, this.trayY + 11, 18, 36).build());
-        this.dockY = this.vpY + 12;
         this.lastFrameNanos = System.nanoTime();
         this.updateUiLayout();
+        if (this.compassCanvasX == Integer.MIN_VALUE || this.compassCanvasY == Integer.MIN_VALUE) {
+            this.compassCanvasX = this.screenX(this.vpX + this.vpW - 27 - 30);
+            this.compassCanvasY = this.screenY(this.vpY + 27 + 10);
+        }
     }
 
-    private Button addTool(int x, int y, Tool selected) {
-        return (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), b -> {
-            this.tool = selected;
-            if (this.tool == Tool.BRUSH || this.tool == Tool.MARKER) {
-                this.trayCollapsed = false;
-            }
-            this.updateUiLayout();
-        }).bounds(x, y, 28, 28).build());
+    private Button addButton(int w, int h, Button.OnPress press) {
+        return (Button)this.addRenderableWidget(Button.builder((Component)Component.empty(), press).bounds(0, 0, w, h).build());
     }
 
     private void togglePanel() {
@@ -251,74 +202,89 @@ extends Screen {
         float dt = Math.min(0.05f, (float)(now - this.lastFrameNanos) / 1.0E9f);
         this.lastFrameNanos = now;
         float factor = 1.0f - (float)Math.exp(-12.0f * dt);
-        this.panelSlide = MapDrawingScreen.approach(this.panelSlide, this.panelCollapsed ? 1.0f : 0.0f, factor);
-        this.traySlide = MapDrawingScreen.approach(this.traySlide, this.trayCollapsed ? 1.0f : 0.0f, factor);
-        this.dockSlide = MapDrawingScreen.approach(this.dockSlide, this.dockOpen ? 1.0f : 0.0f, factor);
-        this.updateUiLayout();
+        float target = this.dockOpen ? 1.0f : 0.0f;
+        this.dockSlide += (target - this.dockSlide) * factor;
+        if (Math.abs(target - this.dockSlide) < 0.001f) {
+            this.dockSlide = target;
+        }
+        this.updateDock();
     }
 
-    private static float approach(float value, float target, float factor) {
-        return Math.abs(target - (value += (target - value) * factor)) < 0.001f ? target : value;
+    private boolean trayOpen() {
+        return !this.panelCollapsed && !this.trayCollapsed;
     }
 
+    /** Places every control. The parchment keeps its content still on screen when the panel changes width. */
     private void updateUiLayout() {
-        int margin = Math.max(12, this.width / 90);
-        float panelEase = MapDrawingScreen.easeOut(this.panelSlide);
-        this.railY = Math.round(Mth.lerp((float)panelEase, (float)this.railOpenY, (float)(this.height + 58 + 8)));
-        this.sliderY = this.railY + 21;
-        this.panelToggleButton.setX(this.railX + this.railW - 96);
-        this.panelToggleButton.setY(Math.round(Mth.lerp((float)panelEase, (float)(this.railOpenY - 20), (float)(this.height - margin - 18))));
-        int trayOpenY = this.railY - 58 - 8;
-        int trayClosedY = this.railY - 18 - 5;
-        this.trayY = Math.round(Mth.lerp((float)MapDrawingScreen.easeOut(this.traySlide), (float)trayOpenY, (float)trayClosedY));
-        int visibleTrayHeight = Math.round(Mth.lerp((float)MapDrawingScreen.easeOut(this.traySlide), (float)58.0f, (float)18.0f));
-        this.trayToggleButton.setX(this.trayX + this.trayW - 2);
-        this.trayToggleButton.setY(this.trayY + (visibleTrayHeight - 36) / 2);
-        int x = this.railX + 12;
-        int y = this.railY + 8;
-        MapDrawingScreen.setPos(this.brushButton, x, y);
-        MapDrawingScreen.setPos(this.eraserButton, x += 32, y);
-        MapDrawingScreen.setPos(this.eyedropperButton, x += 32, y);
-        MapDrawingScreen.setPos(this.markerButton, x += 32, y);
-        MapDrawingScreen.setPos(this.panButton, x += 32, y);
-        this.sliderX = x += 42;
-        MapDrawingScreen.setPos(this.undoButton, x += this.sliderW + 50, y);
-        MapDrawingScreen.setPos(this.doneButton, x += 32, y);
-        int bx = this.trayX + 10;
-        int by = this.trayY + 25;
+        int oldCenterX = this.vpX + this.vpW / 2;
+        int oldCenterY = this.vpY + this.vpH / 2;
+        boolean hadLayout = this.vpW > 0;
+        this.panelX = MARGIN;
+        this.panelY = MARGIN;
+        this.panelH = this.height - 2 * MARGIN;
+        this.panelW = this.panelCollapsed ? 0 : RAIL_W + (this.trayOpen() ? OPT_W : 0) + HANDLE_W;
+        int left = this.panelCollapsed ? MARGIN + TOOL + 2 : this.panelX + this.panelW;
+        this.vpX = left + 7;
+        this.vpY = MARGIN + 5;
+        this.vpW = Math.max(60, this.width - this.vpX - MARGIN - 5);
+        this.vpH = Math.max(60, this.height - this.vpY - MARGIN - 5);
+        if (hadLayout) {
+            centerX += (double)(this.vpX + this.vpW / 2 - oldCenterX) / pixel;
+            centerY += (double)(this.vpY + this.vpH / 2 - oldCenterY) / pixel;
+        }
+        int x = this.panelX + 4;
+        int y = this.panelY + 5;
+        for (Button b : this.toolButtons) {
+            MapDrawingScreen.setPos(b, x, y);
+            y += PITCH;
+        }
+        MapDrawingScreen.setPos(this.undoButton, x, y + 6);
+        MapDrawingScreen.setPos(this.doneButton, x, this.panelY + this.panelH - 5 - TOOL);
+        if (this.panelCollapsed) {
+            MapDrawingScreen.setPos(this.panelToggleButton, MARGIN, MARGIN + 5);
+        } else {
+            MapDrawingScreen.setPos(this.panelToggleButton, x, this.panelY + this.panelH - 5 - TOOL - PITCH);
+        }
+        this.trayToggleButton.setHeight(Math.min(48, this.panelH - 16));
+        MapDrawingScreen.setPos(this.trayToggleButton, this.panelX + this.panelW - HANDLE_W - 1, this.panelY + (this.panelH - this.trayToggleButton.getHeight()) / 2);
+        this.optX = this.panelX + RAIL_W;
+        this.optY = this.panelY + 5;
+        int cx = this.optX + (OPT_W - (2 * TOOL + 2)) / 2;
+        int by = this.optY + 12;
+        for (int i = 0; i < this.brushButtons.size(); ++i) {
+            MapDrawingScreen.setPos(this.brushButtons.get(i), cx + i % 2 * PITCH, by + i / 2 * PITCH);
+        }
+        this.swatchY = by + 2 * PITCH + 13;
+        int my = this.optY + 12;
+        for (int i = 0; i < this.markerButtons.size(); ++i) {
+            MapDrawingScreen.setPos(this.markerButtons.get(i), cx + i % 2 * PITCH, my + i / 2 * PITCH);
+        }
+        this.sliderX = this.optX + 4;
+        this.sliderW = OPT_W - 8;
+        this.sliderY = this.tool == Tool.BRUSH ? this.swatchY + 5 * (SWATCH + 2) + 16 : this.optY + 16;
+        boolean panelVisible = !this.panelCollapsed;
+        for (Button b : this.toolButtons) {
+            b.visible = b.active = panelVisible;
+        }
+        this.undoButton.visible = this.undoButton.active = panelVisible;
+        this.doneButton.visible = this.doneButton.active = panelVisible;
+        this.trayToggleButton.visible = this.trayToggleButton.active = panelVisible;
         for (Button b : this.brushButtons) {
-            MapDrawingScreen.setPos(b, bx, by);
-            bx += 28;
-        }
-        bx = this.trayX + 12;
-        by = this.trayY + 28;
-        for (Button b : this.markerButtons) {
-            MapDrawingScreen.setPos(b, bx, by);
-            bx += 22;
-        }
-        boolean panelVisible = !this.panelCollapsed && this.panelSlide < 0.995f;
-        boolean panelActive = !this.panelCollapsed && this.panelSlide < 0.05f;
-        for (Button b : List.of(this.brushButton, this.eraserButton, this.eyedropperButton, this.markerButton, this.panButton, this.undoButton, this.doneButton)) {
-            b.visible = panelVisible;
-            b.active = panelActive;
-        }
-        boolean trayContentVisible = panelVisible && !this.trayCollapsed;
-        boolean trayContentActive = panelActive && !this.trayCollapsed && this.traySlide < 0.05f;
-        this.trayToggleButton.visible = panelVisible && (this.tool == Tool.BRUSH || this.tool == Tool.MARKER);
-        this.trayToggleButton.active = panelActive;
-        for (Button b : this.brushButtons) {
-            b.visible = trayContentVisible && this.tool == Tool.BRUSH;
-            b.active = trayContentActive;
+            b.visible = b.active = this.trayOpen() && this.tool == Tool.BRUSH;
         }
         for (Button b : this.markerButtons) {
-            b.visible = trayContentVisible && this.tool == Tool.MARKER;
-            b.active = trayContentActive;
+            b.visible = b.active = this.trayOpen() && this.tool == Tool.MARKER;
         }
+        this.dockY = this.vpY + 6;
+        this.updateDock();
+    }
+
+    private void updateDock() {
         int dockHiddenX = this.vpX + this.vpW + 6;
-        int dockOpenX = this.vpX + this.vpW - 88 - 18;
+        int dockOpenX = this.vpX + this.vpW - DOCK_W - 4;
         this.dockX = Math.round(Mth.lerp((float)MapDrawingScreen.easeOut(this.dockSlide), (float)dockHiddenX, (float)dockOpenX));
-        this.dockButtonX = this.dockX - 20;
-        this.dockButtonY = this.dockY + 13;
+        this.dockButtonX = Math.min(this.dockX, this.vpX + this.vpW) - DOCK_BUTTON_W;
+        this.dockButtonY = this.dockY + (DOCK_H - DOCK_BUTTON_H) / 2;
     }
 
     private static float easeOut(float t) {
@@ -333,42 +299,34 @@ extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         this.animateUi();
         super.render(g, mx, my, partialTick);
-        g.fill(0, 0, this.width, this.height, -15200245);
-        this.drawWorkbench(g);
+        g.fill(0, 0, this.width, this.height, 0xFF17110C);
         this.drawParchment(g);
         this.drawCanvas(g);
         this.drawCompassDock(g, mx, my);
-        if (this.panelSlide < 0.999f) {
-            this.drawTray(g);
-            this.drawRail(g);
+        if (!this.panelCollapsed) {
+            this.drawPanel(g, mx, my);
         }
-        this.drawButtonSkins(g);
-        if (!this.panelCollapsed && this.panelSlide < 0.995f) {
-            this.drawIcons(g);
-            this.drawSelections(g);
-        }
+        this.drawPanelToggle(g, mx, my);
         this.drawPreview(g, mx, my);
         this.drawTooltip(g, mx, my);
     }
 
-    private void drawWorkbench(GuiGraphics g) {
-        g.fill(this.vpX - 22, this.vpY - 8, this.vpX - 12, this.vpY + this.vpH + 8, -14018032);
-        g.fill(this.vpX + this.vpW + 12, this.vpY - 8, this.vpX + this.vpW + 22, this.vpY + this.vpH + 8, -14018032);
-        g.fill(this.vpX - 20, this.vpY - 6, this.vpX - 17, this.vpY + this.vpH + 6, -11915232);
-        g.fill(this.vpX + this.vpW + 15, this.vpY - 6, this.vpX + this.vpW + 18, this.vpY + this.vpH + 6, -11915232);
-        for (int y = this.vpY - 5; y < this.vpY + this.vpH + 5; y += 18) {
-            g.fill(this.vpX - 24, y, this.vpX - 10, y + 3, -6655692);
-            g.fill(this.vpX + this.vpW + 10, y, this.vpX + this.vpW + 24, y + 3, -6655692);
-        }
-    }
-
     private void drawParchment(GuiGraphics g) {
-        g.fill(this.vpX - 5, this.vpY - 5, this.vpX + this.vpW + 5, this.vpY + this.vpH + 5, -15725816);
-        g.fill(this.vpX - 3, this.vpY - 3, this.vpX + this.vpW + 3, this.vpY + this.vpH + 3, -6655692);
-        g.fill(this.vpX, this.vpY, this.vpX + this.vpW, this.vpY + this.vpH, -1517136);
-        for (int y = this.vpY; y < this.vpY + this.vpH; y += 16) {
-            g.fill(this.vpX, y, this.vpX + this.vpW, y + 1, (y / 16 & 1) == 0 ? 174803499 : 106645040);
-        }
+        int x0 = this.vpX - 5;
+        int y0 = this.vpY - 5;
+        int x1 = this.vpX + this.vpW + 5;
+        int y1 = this.vpY + this.vpH + 5;
+        MapUi.bevel(g, x0, y0, x1 - x0, y1 - y0, MapUi.WOOD, MapUi.WOOD_LIGHT, MapUi.WOOD_DARK);
+        MapUi.corner(g, x0, y0);
+        MapUi.corner(g, x1 - 5, y0);
+        MapUi.corner(g, x0, y1 - 5);
+        MapUi.corner(g, x1 - 5, y1 - 5);
+        g.fill(this.vpX - 1, this.vpY - 1, this.vpX + this.vpW + 1, this.vpY + this.vpH + 1, MapUi.OUTLINE);
+        g.fill(this.vpX, this.vpY, this.vpX + this.vpW, this.vpY + this.vpH, MapUi.PARCHMENT);
+        g.fill(this.vpX, this.vpY, this.vpX + this.vpW, this.vpY + 2, MapUi.PARCHMENT_EDGE);
+        g.fill(this.vpX, this.vpY, this.vpX + 2, this.vpY + this.vpH, MapUi.PARCHMENT_EDGE);
+        g.fill(this.vpX, this.vpY + this.vpH - 2, this.vpX + this.vpW, this.vpY + this.vpH, MapUi.PARCHMENT_EDGE);
+        g.fill(this.vpX + this.vpW - 2, this.vpY, this.vpX + this.vpW, this.vpY + this.vpH, MapUi.PARCHMENT_EDGE);
     }
 
     private void drawCanvas(GuiGraphics g) {
@@ -381,11 +339,11 @@ extends Screen {
         int wy1 = Mth.ceil((double)(centerY + halfH)) + 1;
         for (int x = Math.floorDiv(wx0, 32) * 32; x <= wx1; x += 32) {
             int sx = this.worldX(x);
-            g.fill(sx, this.vpY, sx + 1, this.vpY + this.vpH, 609961520);
+            g.fill(sx, this.vpY, sx + 1, this.vpY + this.vpH, GRID);
         }
         for (int y = Math.floorDiv(wy0, 32) * 32; y <= wy1; y += 32) {
             int sy = this.worldY(y);
-            g.fill(this.vpX, sy, this.vpX + this.vpW, sy + 1, 609961520);
+            g.fill(this.vpX, sy, this.vpX + this.vpW, sy + 1, GRID);
         }
         for (int ty = Math.floorDiv(wy0, 32); ty <= Math.floorDiv(wy1, 32); ++ty) {
             for (int tx = Math.floorDiv(wx0, 32); tx <= Math.floorDiv(wx1, 32); ++tx) {
@@ -421,206 +379,213 @@ extends Screen {
         if (!this.hasCompass) {
             return;
         }
-        g.enableScissor(this.vpX, this.vpY, this.vpX + this.vpW + 1, this.vpY + this.vpH);
+        g.enableScissor(this.vpX, this.vpY, this.vpX + this.vpW, this.vpY + this.vpH);
         boolean hover = this.overDockButton(mx, my);
-        g.fill(this.dockButtonX, this.dockButtonY, this.dockButtonX + 20, this.dockButtonY + 52, -15725816);
-        g.fill(this.dockButtonX + 1, this.dockButtonY + 1, this.dockButtonX + 20 - 1, this.dockButtonY + 52 - 1, -6655692);
-        g.fill(this.dockButtonX + 2, this.dockButtonY + 2, this.dockButtonX + 20 - 2, this.dockButtonY + 52 - 2, hover ? -10798555 : -11915232);
-        g.drawCenteredString(this.font, this.dockOpen ? ">" : "<", this.dockButtonX + 10, this.dockButtonY + 26 - 4, -989753);
+        MapUi.button(g, this.dockButtonX, this.dockButtonY, DOCK_BUTTON_W + 3, DOCK_BUTTON_H, hover, this.dockOpen, true);
+        MapUi.icon(g, ICON_DOCK, this.dockButtonX, this.dockButtonY, DOCK_BUTTON_W, DOCK_BUTTON_H, this.dockOpen);
         if (this.dockSlide > 0.001f) {
-            g.fill(this.dockX - 2, this.dockY - 2, this.dockX + 88 + 2, this.dockY + 78 + 2, -15725816);
-            g.fill(this.dockX, this.dockY, this.dockX + 88, this.dockY + 78, -14018032);
+            MapUi.casing(g, this.dockX, this.dockY, DOCK_W, DOCK_H);
             int sx = this.dockSlotX();
             int sy = this.dockSlotY();
-            MapDrawingScreen.fillCircle(g, sx + 2, sy + 3, 32, -15725816);
-            MapDrawingScreen.fillCircle(g, sx, sy, 30, -10863835);
-            MapDrawingScreen.fillCircle(g, sx, sy, 27, -15331831);
+            MapUi.fillCircle(g, sx, sy, 32, MapUi.OUTLINE);
+            MapUi.fillCircle(g, sx, sy, 31, MapUi.BRASS_DARK);
+            MapUi.fillCircle(g, sx, sy, 29, MapUi.WOOD_DARK);
             if (this.compassDocked) {
                 this.drawCompass(g, sx, sy);
             } else {
-                g.drawCenteredString(this.font, "+", sx, sy - 4, -3102628);
-            }
-            g.fill(this.dockX - 2, this.dockY - 2, this.dockX + 88 + 2, this.dockY + 3, -15725816);
-            g.fill(this.dockX - 2, this.dockY + 78 - 3, this.dockX + 88 + 2, this.dockY + 78 + 2, -15725816);
-            g.fill(this.dockX + 88 - 7, this.dockY - 2, this.dockX + 88 + 2, this.dockY + 78 + 2, -15725816);
-            g.fill(this.dockX + 3, this.dockY + 3, this.dockX + 88 - 7, this.dockY + 5, -6655692);
-        }
-        g.disableScissor();
-    }
-
-    private void drawTray(GuiGraphics g) {
-        if (this.tool != Tool.BRUSH && this.tool != Tool.MARKER) {
-            return;
-        }
-        int visibleHeight = Math.round(Mth.lerp((float)MapDrawingScreen.easeOut(this.traySlide), (float)58.0f, (float)18.0f));
-        g.enableScissor(this.trayX - 3, this.trayY - 3, this.trayX + this.trayW + 18 + 3, this.trayY + visibleHeight + 3);
-        g.fill(this.trayX - 2, this.trayY - 2, this.trayX + this.trayW + 2, this.trayY + 58 + 2, -15725816);
-        g.fill(this.trayX, this.trayY, this.trayX + this.trayW, this.trayY + 58, -12966376);
-        g.fill(this.trayX + 3, this.trayY + 3, this.trayX + this.trayW - 3, this.trayY + 5, -6655692);
-        g.drawString(this.font, (Component)Component.translatable((String)(this.tool == Tool.BRUSH ? "starnav.panel.brushes" : "starnav.panel.symbols")), this.trayX + 10, this.trayY + 9, -989753, false);
-        if (this.tool == Tool.BRUSH && !this.trayCollapsed) {
-            int start = this.trayX + 142;
-            for (int i = 0; i < SWATCHES.length; ++i) {
-                int x = start + i % 5 * 22;
-                int y = this.trayY + 10 + i / 5 * 22;
-                g.fill(x - 1, y - 1, x + 19, y + 19, this.currentColor == SWATCHES[i] ? -3102628 : -14018032);
-                g.fill(x + 2, y + 2, x + 16, y + 16, SWATCHES[i]);
+                g.drawCenteredString(this.font, "+", sx, sy - 4, MapUi.BRASS_LIGHT);
             }
         }
         g.disableScissor();
     }
 
-    private void drawRail(GuiGraphics g) {
-        g.fill(this.railX - 3, this.railY - 3, this.railX + this.railW + 3, this.railY + 44 + 3, -15725816);
-        g.fill(this.railX - 1, this.railY - 1, this.railX + this.railW + 1, this.railY + 44 + 1, -6655692);
-        g.fill(this.railX, this.railY, this.railX + this.railW, this.railY + 44, -14018032);
-        g.fill(this.railX + 3, this.railY + 3, this.railX + this.railW - 3, this.railY + 6, -11915232);
-        g.drawString(this.font, (Component)Component.translatable((String)"starnav.panel.size"), this.sliderX, this.railY + 7, -3102628, false);
-        g.fill(this.sliderX, this.sliderY, this.sliderX + this.sliderW, this.sliderY + 4, -15594231);
-        int fill = Math.round((float)(this.brushSize - 1) / 19.0f * (float)this.sliderW);
-        g.fill(this.sliderX, this.sliderY, this.sliderX + fill, this.sliderY + 4, -3102628);
-        g.fill(this.sliderX + fill - 2, this.sliderY - 3, this.sliderX + fill + 2, this.sliderY + 7, -989753);
-        g.drawString(this.font, this.brushSize + "px", this.sliderX + this.sliderW + 5, this.railY + 17, -989753, false);
-    }
-
-    private void drawButtonSkins(GuiGraphics g) {
-        for (Button b : this.allButtons()) {
-            if (b == null || !b.visible) continue;
-            if (this.markerButtons.contains(b)) {
-                MapDrawingScreen.markerStamp(g, b);
-                continue;
+    private void drawPanel(GuiGraphics g, int mx, int my) {
+        MapUi.casing(g, this.panelX, this.panelY, this.panelW, this.panelH);
+        g.fill(this.panelX + RAIL_W - 1, this.panelY + 4, this.panelX + RAIL_W, this.panelY + this.panelH - 4, MapUi.ANDESITE_DARK);
+        for (int i = 0; i < this.toolButtons.size(); ++i) {
+            Button b = this.toolButtons.get(i);
+            boolean selected = this.tool.ordinal() == i;
+            MapUi.button(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isHovered(), selected, true);
+            MapUi.icon(g, TOOL_ICONS[i], b.getX(), b.getY(), b.getWidth(), b.getHeight(), selected);
+            if (selected && this.trayOpen()) {
+                g.fill(b.getX() + TOOL + 1, b.getY() + 7, b.getX() + TOOL + 2, b.getY() + 13, MapUi.OUTLINE);
+                g.fill(b.getX() + TOOL + 2, b.getY() + 8, b.getX() + TOOL + 3, b.getY() + 12, MapUi.BRASS);
             }
-            MapDrawingScreen.skin(g, b);
         }
-        if (!this.panelCollapsed && this.panelSlide < 0.995f) {
-            g.drawCenteredString(this.font, "PAN", this.panButton.getX() + 14, this.panButton.getY() + 10, -989753);
-            g.drawCenteredString(this.font, "<", this.undoButton.getX() + 14, this.undoButton.getY() + 10, -989753);
-            g.drawCenteredString(this.font, (Component)Component.translatable((String)"gui.done"), this.doneButton.getX() + this.doneButton.getWidth() / 2, this.doneButton.getY() + 10, -989753);
+        int sepY = this.undoButton.getY() - 4;
+        g.fill(this.panelX + 6, sepY, this.panelX + RAIL_W - 6, sepY + 1, MapUi.ANDESITE_DARK);
+        g.fill(this.panelX + 6, sepY + 1, this.panelX + RAIL_W - 6, sepY + 2, MapUi.ANDESITE_LIGHT);
+        this.drawIconButton(g, this.undoButton, ICON_UNDO, this.markers.isEmpty());
+        this.drawIconButton(g, this.doneButton, ICON_DONE, false);
+        Button t = this.trayToggleButton;
+        MapUi.button(g, t.getX(), t.getY(), t.getWidth(), t.getHeight(), t.isHovered(), false, true);
+        int ax = t.getX() + 3;
+        int ay = t.getY() + t.getHeight() / 2 - 3;
+        for (int i = 0; i < 4; ++i) {
+            int w = this.trayCollapsed ? i : 3 - i;
+            g.fill(ax + w, ay + i, ax + w + 1, ay + 7 - i, MapUi.LABEL);
         }
-        g.drawCenteredString(this.font, (Component)Component.translatable((String)(this.panelCollapsed ? "starnav.panel.show" : "starnav.panel.hide")), this.panelToggleButton.getX() + this.panelToggleButton.getWidth() / 2, this.panelToggleButton.getY() + 5, -989753);
-        if (this.trayToggleButton.visible) {
-            g.drawCenteredString(this.font, this.trayCollapsed ? "^" : "v", this.trayToggleButton.getX() + this.trayToggleButton.getWidth() / 2, this.trayToggleButton.getY() + this.trayToggleButton.getHeight() / 2 - 4, -989753);
+        if (this.trayOpen()) {
+            this.drawOptions(g, mx, my);
         }
     }
 
-    private List<Button> allButtons() {
-        ArrayList<Button> result = new ArrayList<Button>(List.of(this.brushButton, this.eraserButton, this.eyedropperButton, this.markerButton, this.panButton, this.undoButton, this.doneButton, this.panelToggleButton, this.trayToggleButton));
-        result.addAll(this.brushButtons);
-        result.addAll(this.markerButtons);
-        return result;
+    private void drawIconButton(GuiGraphics g, Button b, ResourceLocation icon, boolean dim) {
+        MapUi.button(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isHovered(), false, !dim);
+        MapUi.icon(g, icon, b.getX(), b.getY(), b.getWidth(), b.getHeight(), false);
     }
 
-    private static void skin(GuiGraphics g, Button b) {
-        int x = b.getX();
-        int y = b.getY();
-        int w = b.getWidth();
-        int h = b.getHeight();
-        int face = b.isHoveredOrFocused() ? -10798555 : -11915232;
-        g.fill(x, y, x + w, y + h, -15725816);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, -6655692);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, face);
-        g.fill(x + 3, y + 3, x + w - 3, y + 4, b.isHoveredOrFocused() ? -3102628 : -6655692);
+    private void drawPanelToggle(GuiGraphics g, int mx, int my) {
+        Button b = this.panelToggleButton;
+        if (this.panelCollapsed) {
+            MapUi.casing(g, b.getX() - 2, b.getY() - 3, b.getWidth() + 4, b.getHeight() + 6);
+        }
+        this.drawIconButton(g, b, this.panelCollapsed ? ICON_SHOW : ICON_HIDE, false);
     }
 
-    private static void markerStamp(GuiGraphics g, Button b) {
-        int cx = b.getX() + b.getWidth() / 2;
-        int cy = b.getY() + b.getHeight() / 2;
-        MapDrawingScreen.fillCircle(g, cx, cy, 9, -15725816);
-        MapDrawingScreen.fillCircle(g, cx, cy, 8, b.isHoveredOrFocused() ? -3102628 : -6655692);
-        MapDrawingScreen.fillCircle(g, cx, cy, 6, -11915232);
-    }
-
-    private void drawIcons(GuiGraphics g) {
-        block3: {
-            block2: {
-                MapDrawingScreen.blit(g, ICON_BRUSH, this.brushButton, 16);
-                MapDrawingScreen.blit(g, ICON_ERASER, this.eraserButton, 16);
-                MapDrawingScreen.blit(g, ICON_EYEDROPPER, this.eyedropperButton, 16);
-                MapDrawingScreen.blit(g, ICON_MARKER, this.markerButton, 16);
-                if (this.trayCollapsed || this.tool != Tool.BRUSH) break block2;
+    private void drawOptions(GuiGraphics g, int mx, int my) {
+        int x = this.optX + 3;
+        int w = OPT_W - 6;
+        MapUi.inset(g, this.optX, this.panelY + 3, OPT_W - 1, this.panelH - 6, MapUi.ANDESITE);
+        switch (this.tool) {
+            case BRUSH: {
+                MapUi.label(g, this.font, Component.translatable("starnav.panel.brush_shape"), x, this.optY, w);
                 for (int i = 0; i < this.brushButtons.size(); ++i) {
-                    MapDrawingScreen.blit(g, BRUSH_ICONS[i], this.brushButtons.get(i), 16);
+                    Button b = this.brushButtons.get(i);
+                    boolean selected = this.brushType.ordinal() == i;
+                    MapUi.button(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isHovered(), selected, true);
+                    MapUi.icon(g, BRUSH_ICONS[i], b.getX(), b.getY(), b.getWidth(), b.getHeight(), selected);
                 }
-                break block3;
+                MapUi.label(g, this.font, Component.translatable("starnav.panel.color"), x, this.swatchY - 12, w);
+                for (int i = 0; i < SWATCHES.length; ++i) {
+                    int sx = this.swatchX(i);
+                    int sy = this.swatchTop(i);
+                    boolean selected = this.currentColor == SWATCHES[i];
+                    boolean hover = MapUi.inside(mx, my, sx, sy, SWATCH, SWATCH);
+                    if (selected) {
+                        g.fill(sx - 2, sy - 2, sx + SWATCH + 2, sy + SWATCH + 2, MapUi.OUTLINE);
+                        g.fill(sx - 1, sy - 1, sx + SWATCH + 1, sy + SWATCH + 1, MapUi.BRASS_LIGHT);
+                    }
+                    MapUi.inset(g, sx, sy, SWATCH, SWATCH, SWATCHES[i]);
+                    if (hover && !selected) {
+                        g.renderOutline(sx, sy, SWATCH, SWATCH, MapUi.IVORY);
+                    }
+                }
+                this.drawSizeSlider(g, x, w);
+                break;
             }
-            if (this.trayCollapsed || this.tool != Tool.MARKER) break block3;
-            for (int i = 0; i < this.markerButtons.size(); ++i) {
-                MapDrawingScreen.blit(g, MARKER_ICONS[MARKERS[i].ordinal()], this.markerButtons.get(i), 12);
+            case ERASER: {
+                this.drawSizeSlider(g, x, w);
+                MapUi.wrapped(g, this.font, Component.translatable("starnav.hint.eraser"), x, this.sliderY + 30, w, MapUi.LABEL);
+                break;
+            }
+            case MARKER: {
+                MapUi.label(g, this.font, Component.translatable("starnav.panel.marks"), x, this.optY, w);
+                for (int i = 0; i < this.markerButtons.size(); ++i) {
+                    Button b = this.markerButtons.get(i);
+                    boolean selected = MARKERS[i] == this.markerType;
+                    MapUi.button(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isHovered(), selected, true);
+                    MapUi.icon(g, MARKER_ICONS[MARKERS[i].ordinal()], b.getX(), b.getY(), b.getWidth(), b.getHeight(), selected);
+                }
+                int hy = this.markerButtons.get(this.markerButtons.size() - 1).getY() + PITCH + 4;
+                MapUi.wrapped(g, this.font, Component.translatable("starnav.hint.marker"), x, hy, w, MapUi.LABEL);
+                break;
+            }
+            case EYEDROPPER: {
+                MapUi.label(g, this.font, Component.translatable("starnav.panel.color"), x, this.optY, w);
+                MapUi.inset(g, x + (w - 26) / 2, this.optY + 14, 26, 26, this.currentColor);
+                MapUi.wrapped(g, this.font, Component.translatable("starnav.hint.eyedropper"), x, this.optY + 46, w, MapUi.LABEL);
+                break;
+            }
+            case PAN: {
+                MapUi.label(g, this.font, Component.translatable("starnav.panel.view"), x, this.optY, w);
+                int y = MapUi.wrapped(g, this.font, Component.translatable("starnav.hint.pan"), x, this.optY + 14, w, MapUi.LABEL);
+                MapUi.wrapped(g, this.font, Component.translatable("starnav.hint.zoom"), x, y + 6, w, MapUi.LABEL);
+                break;
             }
         }
     }
 
-    private static void blit(GuiGraphics g, ResourceLocation texture, Button b, int size) {
-        if (!b.visible) {
-            return;
-        }
-        Minecraft.getInstance().getTextureManager().getTexture(texture).setFilter(false, false);
-        g.blit(texture, b.getX() + (b.getWidth() - size) / 2, b.getY() + (b.getHeight() - size) / 2, size, size, 0.0f, 0.0f, 32, 32, 32, 32);
+    private void drawSizeSlider(GuiGraphics g, int x, int w) {
+        MapUi.label(g, this.font, Component.translatable("starnav.panel.size"), x, this.sliderY - 13, w);
+        MapUi.inset(g, this.sliderX, this.sliderY, this.sliderW, 5, MapUi.ANDESITE_DEEP);
+        int fill = Math.round((float)(this.brushSize - 1) / (float)(MAX_BRUSH - 1) * (float)(this.sliderW - 2));
+        g.fill(this.sliderX + 1, this.sliderY + 1, this.sliderX + 1 + fill, this.sliderY + 4, MapUi.BRASS);
+        int kx = this.sliderX + 1 + fill;
+        MapUi.bevel(g, kx - 2, this.sliderY - 3, 5, 11, MapUi.BRASS, MapUi.BRASS_LIGHT, MapUi.BRASS_DARK);
+        int dot = Math.min(10, Math.max(1, this.brushSize / 2 + 1));
+        int dy = this.sliderY + 12;
+        g.fill(x, dy, x + 12, dy + 12, MapUi.PARCHMENT_DARK);
+        g.fill(x + 1, dy + 1, x + 12, dy + 12, MapUi.PARCHMENT);
+        int c = this.tool == Tool.ERASER ? MapUi.MUTED : this.currentColor;
+        g.fill(x + 6 - dot / 2, dy + 6 - dot / 2, x + 6 - dot / 2 + dot, dy + 6 - dot / 2 + dot, c);
+        g.drawString(this.font, this.brushSize + " px", x + 15, dy + 2, MapUi.LABEL, false);
     }
 
-    private static void blit(GuiGraphics g, ResourceLocation texture, int x, int y) {
-        Minecraft.getInstance().getTextureManager().getTexture(texture).setFilter(false, false);
-        g.blit(texture, x, y, 16, 16, 0.0f, 0.0f, 32, 32, 32, 32);
+    private int swatchX(int i) {
+        return this.optX + (OPT_W - (2 * SWATCH + 4)) / 2 + i % 2 * (SWATCH + 4);
     }
 
-    private void drawSelections(GuiGraphics g) {
-        MapDrawingScreen.outline(g, switch (this.tool.ordinal()) {
-            default -> throw new MatchException(null, null);
-            case 0 -> this.brushButton;
-            case 1 -> this.eraserButton;
-            case 2 -> this.eyedropperButton;
-            case 3 -> this.markerButton;
-            case 4 -> this.panButton;
-        });
-        if (!this.trayCollapsed && this.tool == Tool.BRUSH) {
-            MapDrawingScreen.outline(g, this.brushButtons.get(this.brushType.ordinal()));
-        }
-        if (!this.trayCollapsed && this.tool == Tool.MARKER) {
-            for (int i = 0; i < MARKERS.length; ++i) {
-                if (MARKERS[i] != this.markerType) continue;
-                Button b = this.markerButtons.get(i);
-                MapDrawingScreen.fillCircle(g, b.getX() + 9, b.getY() + 9, 10, -3102628);
-                MapDrawingScreen.markerStamp(g, b);
-                MapDrawingScreen.blit(g, MARKER_ICONS[MARKERS[i].ordinal()], b, 12);
-            }
-        }
-    }
-
-    private static void outline(GuiGraphics g, Button b) {
-        g.renderOutline(b.getX() - 2, b.getY() - 2, b.getWidth() + 4, b.getHeight() + 4, -3102628);
+    private int swatchTop(int i) {
+        return this.swatchY + i / 2 * (SWATCH + 2);
     }
 
     private void drawTooltip(GuiGraphics g, int mx, int my) {
-        if (!this.panelCollapsed && this.panelSlide <= 0.05f) {
-            String key = null;
-            if (MapDrawingScreen.inside(this.brushButton, mx, my)) {
-                key = "starnav.tool.brush";
-            } else if (MapDrawingScreen.inside(this.eraserButton, mx, my)) {
-                key = "starnav.tool.eraser";
-            } else if (MapDrawingScreen.inside(this.eyedropperButton, mx, my)) {
-                key = "starnav.tool.eyedropper";
-            } else if (MapDrawingScreen.inside(this.markerButton, mx, my)) {
-                key = "starnav.tool.marker";
-            } else if (MapDrawingScreen.inside(this.panButton, mx, my)) {
-                key = "starnav.tool.pan";
-            } else if (MapDrawingScreen.inside(this.undoButton, mx, my)) {
-                key = "starnav.tool.undo";
-            }
-            if (key != null) {
-                g.renderTooltip(this.font, (Component)Component.translatable((String)key), mx, my);
-            }
-        }
-        if (this.overDockButton(mx, my)) {
-            g.renderTooltip(this.font, (Component)Component.translatable((String)"starnav.compass.dock"), mx, my);
+        List<Component> lines = this.tooltipAt(mx, my);
+        if (!lines.isEmpty()) {
+            g.renderComponentTooltip(this.font, lines, mx, my);
         }
     }
 
+    private List<Component> tooltipAt(double mx, double my) {
+        List<Component> lines = new ArrayList<Component>();
+        if (MapDrawingScreen.inside(this.panelToggleButton, mx, my)) {
+            lines.add(Component.translatable(this.panelCollapsed ? "starnav.panel.show_tip" : "starnav.panel.hide_tip"));
+        } else if (this.overDockButton(mx, my)) {
+            lines.add(Component.translatable("starnav.compass.dock"));
+            lines.add(Component.translatable("starnav.hint.dock").withStyle(ChatFormatting.GRAY));
+        }
+        if (this.panelCollapsed || !lines.isEmpty()) {
+            return lines;
+        }
+        for (int i = 0; i < this.toolButtons.size(); ++i) {
+            if (!MapDrawingScreen.inside(this.toolButtons.get(i), mx, my)) continue;
+            lines.add(Component.translatable(TOOL_KEYS[i]));
+            lines.add(Component.translatable(TOOL_HINTS[i]).withStyle(ChatFormatting.GRAY));
+            return lines;
+        }
+        if (MapDrawingScreen.inside(this.undoButton, mx, my)) {
+            lines.add(Component.translatable("starnav.tool.undo"));
+        } else if (MapDrawingScreen.inside(this.doneButton, mx, my)) {
+            lines.add(Component.translatable("gui.done"));
+            lines.add(Component.translatable("starnav.hint.done").withStyle(ChatFormatting.GRAY));
+        } else if (MapDrawingScreen.inside(this.trayToggleButton, mx, my)) {
+            lines.add(Component.translatable(this.trayCollapsed ? "starnav.panel.tray_show" : "starnav.panel.tray_hide"));
+        } else if (this.trayOpen() && this.tool == Tool.BRUSH && this.swatchAt(mx, my) >= 0) {
+            lines.add(Component.translatable(SWATCH_KEYS[this.swatchAt(mx, my)]));
+        } else if (this.trayOpen() && (this.tool == Tool.BRUSH || this.tool == Tool.ERASER) && this.overSlider(mx, my)) {
+            lines.add(Component.translatable("starnav.panel.size_tip", this.brushSize));
+        } else {
+            for (int i = 0; i < this.brushButtons.size(); ++i) {
+                if (MapDrawingScreen.inside(this.brushButtons.get(i), mx, my)) {
+                    lines.add(Component.translatable(BRUSH_KEYS[i]));
+                }
+            }
+            for (int i = 0; i < this.markerButtons.size(); ++i) {
+                if (MapDrawingScreen.inside(this.markerButtons.get(i), mx, my)) {
+                    lines.add(Component.translatable("starnav.marker." + MARKERS[i].id()));
+                }
+            }
+        }
+        return lines;
+    }
+
     private void drawPreview(GuiGraphics g, int x, int y) {
-        if (!this.overCanvas(x, y) || this.overOpenTray(x, y) || this.overCompass(x, y) || this.overPanel(x, y) || this.overDock(x, y) || this.panning || this.draggingCompass || this.tool == Tool.PAN || this.tool == Tool.EYEDROPPER) {
+        if (!this.overCanvas(x, y) || this.overCompass(x, y) || this.overPanel(x, y) || this.overDock(x, y) || this.overDockButton(x, y) || this.panning || this.draggingCompass || this.tool == Tool.PAN || this.tool == Tool.EYEDROPPER) {
             return;
         }
         if (this.tool == Tool.MARKER) {
-            MapDrawingScreen.blit(g, MARKER_ICONS[this.markerType.ordinal()], x - 8, y - 8);
+            MapUi.blit(g, MARKER_ICONS[this.markerType.ordinal()], x - 8, y - 8, 16);
         } else {
             int size = Math.max(3, (int)Math.round((double)this.brushSize * pixel));
             g.renderOutline(x - size / 2, y - size / 2, size, size, this.tool == Tool.ERASER ? -5162450 : this.currentColor);
@@ -628,17 +593,18 @@ extends Screen {
     }
 
     private void drawCompass(GuiGraphics g, int cx, int cy) {
-        int lift;
-        int n = lift = this.draggingCompass ? 4 : 0;
+        int lift = this.draggingCompass ? 4 : 0;
         if (this.draggingCompass) {
-            MapDrawingScreen.fillCircle(g, cx + 4, cy + 5, 32, 1427113990);
+            MapUi.fillCircle(g, cx + 4, cy + 5, 32, 1427113990);
         }
         g.pose().pushPose();
         g.pose().translate((float)cx, (float)(cy - lift), 0.0f);
         g.pose().mulPose(Axis.ZP.rotationDegrees(this.draggingCompass ? 8.0f : 0.0f));
-        MapDrawingScreen.fillCircle(g, 0, 0, 31, -14018032);
-        MapDrawingScreen.fillCircle(g, 0, 0, 29, -6655692);
-        MapDrawingScreen.fillCircle(g, 0, 0, 27, -989753);
+        MapUi.fillCircle(g, 0, 0, 31, MapUi.OUTLINE);
+        MapUi.fillCircle(g, 0, 0, 30, MapUi.BRASS_DARK);
+        MapUi.fillCircle(g, 0, 0, 29, MapUi.BRASS);
+        MapUi.fillCircle(g, 0, 0, 27, MapUi.OUTLINE);
+        MapUi.fillCircle(g, 0, 0, 26, MapUi.IVORY);
         for (int deg = 0; deg < 360; deg += 15) {
             float a = (float)Math.toRadians(deg);
             int r = deg % 45 == 0 ? 19 : 22;
@@ -646,25 +612,19 @@ extends Screen {
             int y = -Math.round(Mth.cos((float)a) * (float)r);
             g.fill(x, y, x + 1, y + 1, -10861006);
         }
-        g.drawCenteredString(this.font, "N", 0, -21, -5162450);
-        g.drawCenteredString(this.font, "S", 0, 14, -5162450);
-        g.drawCenteredString(this.font, "W", -18, -4, -5162450);
-        g.drawCenteredString(this.font, "E", 18, -4, -5162450);
+        g.drawString(this.font, "N", -this.font.width("N") / 2, -21, -5162450, false);
+        g.drawString(this.font, "S", -this.font.width("S") / 2, 14, MapUi.LABEL, false);
+        g.drawString(this.font, "W", -18 - this.font.width("W") / 2, -4, MapUi.LABEL, false);
+        g.drawString(this.font, "E", 18 - this.font.width("E") / 2, -4, MapUi.LABEL, false);
         float yaw = Minecraft.getInstance().player == null ? 0.0f : Minecraft.getInstance().player.getYRot();
         g.pose().pushPose();
         g.pose().mulPose(Axis.ZP.rotationDegrees(yaw + 180.0f));
         g.fill(-2, -16, 3, 0, -2542038);
         g.fill(-2, 0, 3, 16, -14270901);
-        g.fill(-4, -4, 5, 5, -6655692);
+        g.fill(-3, -3, 4, 4, MapUi.OUTLINE);
+        g.fill(-2, -2, 3, 3, MapUi.BRASS);
         g.pose().popPose();
         g.pose().popPose();
-    }
-
-    private static void fillCircle(GuiGraphics g, int cx, int cy, int r, int color) {
-        for (int y = -r; y <= r; ++y) {
-            int dx = (int)Math.sqrt(r * r - y * y);
-            g.fill(cx - dx, cy + y, cx + dx + 1, cy + y + 1, color);
-        }
     }
 
     private void drawMarkers(GuiGraphics g) {
@@ -675,7 +635,7 @@ extends Screen {
                 g.fill(x - 3, y - 3, x + 4, y + 4, marker.type().swatchColor);
                 continue;
             }
-            MapDrawingScreen.blit(g, MARKER_ICONS[marker.type().ordinal()], x - 8, y - 8);
+            MapUi.blit(g, MARKER_ICONS[marker.type().ordinal()], x - 8, y - 8, 16);
         }
     }
 
@@ -703,13 +663,13 @@ extends Screen {
             this.dirty = true;
             return true;
         }
-        if (!this.panelCollapsed && this.panelSlide < 0.05f) {
+        if (!this.panelCollapsed) {
             int swatch;
-            if (!this.trayCollapsed && this.tool == Tool.BRUSH && this.overTray(x, y) && (swatch = this.swatchAt(x, y)) >= 0) {
+            if (this.trayOpen() && this.tool == Tool.BRUSH && (swatch = this.swatchAt(x, y)) >= 0) {
                 this.currentColor = SWATCHES[swatch];
                 return true;
             }
-            if (this.overSlider(x, y)) {
+            if (this.trayOpen() && (this.tool == Tool.BRUSH || this.tool == Tool.ERASER) && this.overSlider(x, y)) {
                 this.draggingSize = true;
                 this.setSize(x);
                 return true;
@@ -753,6 +713,14 @@ extends Screen {
             return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    private List<Button> allButtons() {
+        ArrayList<Button> result = new ArrayList<Button>(this.toolButtons);
+        result.addAll(List.of(this.undoButton, this.doneButton, this.panelToggleButton, this.trayToggleButton));
+        result.addAll(this.brushButtons);
+        result.addAll(this.markerButtons);
+        return result;
     }
 
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -904,12 +872,11 @@ extends Screen {
     }
 
     private boolean overCompass(double x, double y) {
-        int cy;
         if (!this.hasCompass) {
             return false;
         }
         int cx = this.compassDocked ? this.dockSlotX() : this.worldX(this.compassCanvasX);
-        int n = cy = this.compassDocked ? this.dockSlotY() : this.worldY(this.compassCanvasY);
+        int cy = this.compassDocked ? this.dockSlotY() : this.worldY(this.compassCanvasY);
         if (this.compassDocked && this.dockSlide < 0.8f) {
             return false;
         }
@@ -919,40 +886,30 @@ extends Screen {
     }
 
     private boolean overDockButton(double x, double y) {
-        return this.hasCompass && x >= (double)this.dockButtonX && x < (double)(this.dockButtonX + 20) && y >= (double)this.dockButtonY && y < (double)(this.dockButtonY + 52);
+        return this.hasCompass && x >= (double)this.dockButtonX && x < (double)(this.dockButtonX + DOCK_BUTTON_W) && y >= (double)this.dockButtonY && y < (double)(this.dockButtonY + DOCK_BUTTON_H);
     }
 
     private boolean overDock(double x, double y) {
-        return this.hasCompass && this.dockSlide > 0.01f && x >= (double)(this.dockX - 2) && x < (double)(this.dockX + 88 + 2) && y >= (double)(this.dockY - 2) && y < (double)(this.dockY + 78 + 2);
+        return this.hasCompass && this.dockSlide > 0.01f && x >= (double)(this.dockX - 2) && x < (double)(this.dockX + DOCK_W + 2) && y >= (double)(this.dockY - 2) && y < (double)(this.dockY + DOCK_H + 2);
     }
 
     private int dockSlotX() {
-        return this.dockX + 44 - 3;
+        return this.dockX + DOCK_W / 2;
     }
 
     private int dockSlotY() {
-        return this.dockY + 39 + 2;
-    }
-
-    private boolean overTray(double x, double y) {
-        int h = this.trayCollapsed ? 18 : 58;
-        return x >= (double)this.trayX && x < (double)(this.trayX + this.trayW + 18) && y >= (double)this.trayY && y < (double)(this.trayY + h);
-    }
-
-    private boolean overOpenTray(double x, double y) {
-        return this.panelSlide < 0.995f && (this.tool == Tool.BRUSH || this.tool == Tool.MARKER) && this.overTray(x, y);
+        return this.dockY + DOCK_H / 2;
     }
 
     private boolean overPanel(double x, double y) {
-        if (this.panelSlide >= 0.995f) {
-            return false;
+        if (this.panelCollapsed) {
+            return MapDrawingScreen.inside(this.panelToggleButton, x, y);
         }
-        boolean rail = x >= (double)(this.railX - 3) && x < (double)(this.railX + this.railW + 3) && y >= (double)(this.railY - 3) && y < (double)(this.railY + 44 + 3);
-        return rail || this.overOpenTray(x, y);
+        return x >= (double)this.panelX && x < (double)(this.panelX + this.panelW) && y >= (double)this.panelY && y < (double)(this.panelY + this.panelH);
     }
 
     private boolean overSlider(double x, double y) {
-        return x >= (double)(this.sliderX - 3) && x <= (double)(this.sliderX + this.sliderW + 3) && y >= (double)(this.sliderY - 6) && y <= (double)(this.sliderY + 10);
+        return x >= (double)(this.sliderX - 3) && x <= (double)(this.sliderX + this.sliderW + 3) && y >= (double)(this.sliderY - 4) && y <= (double)(this.sliderY + 9);
     }
 
     private static boolean inside(Button b, double x, double y) {
@@ -960,11 +917,8 @@ extends Screen {
     }
 
     private int swatchAt(double mx, double my) {
-        int start = this.trayX + 142;
         for (int i = 0; i < SWATCHES.length; ++i) {
-            int x = start + i % 5 * 22;
-            int y = this.trayY + 10 + i / 5 * 22;
-            if (!(mx >= (double)x) || !(mx < (double)(x + 19)) || !(my >= (double)y) || !(my < (double)(y + 19))) continue;
+            if (!MapUi.inside(mx, my, this.swatchX(i), this.swatchTop(i), SWATCH, SWATCH)) continue;
             return i;
         }
         return -1;
@@ -1004,13 +958,9 @@ extends Screen {
         return false;
     }
 
-    private /* synthetic */ void lambda$init$4(MapMarkerType selected, Button ignored) {
-        this.markerType = selected;
-    }
-
     static {
         for (MapMarkerType type : MapMarkerType.values()) {
-            MapDrawingScreen.MARKER_ICONS[type.ordinal()] = MapDrawingScreen.icon("marker_" + type.id());
+            MapDrawingScreen.MARKER_ICONS[type.ordinal()] = MapUi.icon("marker_" + type.id());
         }
         pixel = 4.0;
     }
@@ -1032,4 +982,3 @@ extends Screen {
 
     }
 }
-
