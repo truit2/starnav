@@ -3,12 +3,9 @@ package com.starnav.block;
 import com.starnav.NavMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -17,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -102,26 +98,21 @@ public class SundialBlock extends Block {
         return Mth.clamp((int) Math.round(15.0 * Math.max(0.0, sunHeight)), 0, 15);
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (!level.dimensionType().hasSkyLight() || !level.canSeeSky(pos.above())) {
-            player.displayClientMessage(Component.translatable("starnav.sundial.no_sun"), true);
-            return InteractionResult.CONSUME;
+    /** Pure reading selection; no level, player, client or translation state is needed. */
+    public record Reading(String key, String shadowKey, String localTime) {
+        public static Reading at(long dayTime, double x, boolean hasSkyLight, boolean canSeeSky) {
+            if (!hasSkyLight || !canSeeSky) {
+                return new Reading("starnav.sundial.no_sun", "", "");
+            }
+            long localTicks = NavMath.localApparentDayTime(dayTime, x);
+            if (localTicks >= 12000L) {
+                return new Reading("starnav.sundial.night", "", "");
+            }
+            if (NavMath.isLocalApparentNoon(dayTime, x, 100L)) {
+                return new Reading("starnav.sundial.local_noon", "", "");
+            }
+            return new Reading("starnav.sundial.reading",
+                localTicks < 6000L ? "starnav.dir.w" : "starnav.dir.e", NavMath.approxTime(localTicks));
         }
-        long localTime = NavMath.localApparentDayTime(level.getDayTime(), pos.getX());
-        if (localTime >= 12000L) {
-            player.displayClientMessage(Component.translatable("starnav.sundial.night"), true);
-            return InteractionResult.CONSUME;
-        }
-        boolean localNoon = NavMath.isLocalApparentNoon(level.getDayTime(), pos.getX(), 100L);
-        if (localNoon) {
-            player.displayClientMessage(Component.translatable("starnav.sundial.local_noon"), true);
-        } else if (localTime < 6000L) {
-            player.displayClientMessage(Component.translatable("starnav.sundial.reading", Component.translatable("starnav.dir.w"), NavMath.approxTime(localTime)), true);
-        } else {
-            player.displayClientMessage(Component.translatable("starnav.sundial.reading", Component.translatable("starnav.dir.e"), NavMath.approxTime(localTime)), true);
-        }
-        return InteractionResult.CONSUME;
     }
 }

@@ -40,7 +40,7 @@
   "starnav.astrolabe.reading": "Вы примерно на %s-й параллели (%s)",
   "starnav.sundial.no_sun": "Гномону нужно открытое небо и солнце",
   "starnav.sundial.night": "Ночью солнечные часы бесполезны",
-  "starnav.sundial.reading": "Тень указывает на %s. Местное время ~%s",
+  "starnav.sundial.reading": "Местное время ~%2$s\nТень: %1$s",
   "starnav.sundial.noon": "Тени почти нет — полдень. Время ~%s",
   "starnav.dir.n": "север",
   "starnav.dir.ne": "северо-восток",
