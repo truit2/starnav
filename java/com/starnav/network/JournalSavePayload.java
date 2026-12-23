@@ -14,11 +14,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record JournalSavePayload(boolean mainHand, JournalData data) implements CustomPacketPayload {
     public static final Type<JournalSavePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("starnav", "journal_save"));
     public static final StreamCodec<RegistryFriendlyByteBuf, JournalSavePayload> STREAM_CODEC = StreamCodec.of(
-        (buf, payload) -> { buf.writeBoolean(payload.mainHand); JournalData.STREAM_CODEC.encode(buf, payload.data); },
-        buf -> new JournalSavePayload(buf.readBoolean(), JournalData.STREAM_CODEC.decode(buf))
+        (buf, payload) -> { buf.writeBoolean(payload.mainHand); JournalData.SAVE_STREAM_CODEC.encode(buf, payload.data); },
+        buf -> new JournalSavePayload(buf.readBoolean(), JournalData.SAVE_STREAM_CODEC.decode(buf))
     );
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     public static void handle(JournalSavePayload payload, IPayloadContext context) {
+        if (!payload.data.isWithinSaveLimits()) return;
         context.enqueueWork(() -> {
             var player = context.player();
             InteractionHand hand = payload.mainHand ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;

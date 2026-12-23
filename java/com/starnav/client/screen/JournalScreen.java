@@ -15,6 +15,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class JournalScreen extends Screen {
     private final InteractionHand hand;
     private final List<String> pages;
+    private final boolean readOnly;
     private final List<int[]> stroke = new ArrayList<>();
     private final List<List<int[]>> pendingStrokes = new ArrayList<>();
     private int page;
@@ -27,6 +28,8 @@ public final class JournalScreen extends Screen {
         super(Component.translatable("screen.starnav.journal")); this.hand=hand;
         this.pages=new ArrayList<>(data == null ? JournalData.EMPTY.pages() : data.pages());
         if (pages.isEmpty()) pages.add("");
+        // Legacy long journals remain readable and are never sent as invalid saves.
+        this.readOnly = !new JournalData(pages).isWithinSaveLimits();
     }
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta) {
         // Deliberately bypass the vanilla UI blur for this screen.
@@ -38,8 +41,12 @@ public final class JournalScreen extends Screen {
             String wholeLine = GestureRecognizer.recognizeEquation(pendingStrokes);
             pendingStrokes.clear();
             if (!wholeLine.isEmpty()) {
-                pages.set(page, pages.get(page) + wholeLine);
-                flash = wholeLine;
+                if (wholeLine.length() <= JournalData.MAX_PAGE_LENGTH - pages.get(page).length()) {
+                    pages.set(page, pages.get(page) + wholeLine);
+                    flash = wholeLine;
+                } else {
+                    flash = "Лимит: " + JournalData.MAX_PAGE_LENGTH;
+                }
                 flashUntil = System.currentTimeMillis() + 1000;
             }
         }
@@ -63,7 +70,7 @@ public final class JournalScreen extends Screen {
             if(now<flashUntil) g.drawString(font,flash,cx+85,y+65,0xffffc83d);
             for(List<int[]> path:pendingStrokes) for(int[] p:path) g.fill(p[0]-2,p[1]-2,p[0]+3,p[1]+3,0xff322316);
             for(int[] p:stroke) g.fill(p[0]-2,p[1]-2,p[0]+3,p[1]+3,0xff322316);
-            g.drawString(font,"Рисуйте всё уравнение; пауза ~1 с запускает распознавание",x+18,y+174,0xff5d4b37);
+            g.drawString(font,readOnly?"Длинная старая запись: только чтение":"Рисуйте всё уравнение; пауза ~1 с запускает распознавание",x+18,y+174,0xff5d4b37);
             g.drawString(font,"[ + ] страница   [ ? ] подсказка   [ × ] очистить",x+18,y+192,0xff5d4b37);
         }
         super.render(g,mx,my,delta);
@@ -73,13 +80,13 @@ public final class JournalScreen extends Screen {
         if(button==0 && my>=y+25 && my<y+48){
             if(mx<x+45) page=Math.max(0,page-1);
             else if(mx>x+285) page=Math.min(pages.size()-1,page+1);
-            else if(mx>x+145&&mx<x+190&&pages.size()<64){pages.add("");page=pages.size()-1;}
+            else if(mx>x+145&&mx<x+190&&!readOnly&&pages.size()<JournalData.MAX_PAGES){pages.add("");page=pages.size()-1;}
             else if(mx>x+200&&mx<x+250) help=!help;
-            else if(mx>x+250&&mx<x+290) pages.set(page,"");
+            else if(mx>x+250&&mx<x+290&&!readOnly) pages.set(page,"");
             return true;
         }
-        if(button==1 && !help && inCanvas(mx,my)){pages.set(page,"");return true;}
-        if(button==0 && !help && inCanvas(mx,my)){drawing=true;stroke.clear();stroke.add(new int[]{(int)mx,(int)my});return true;}
+        if(button==1 && !readOnly && !help && inCanvas(mx,my)){pages.set(page,"");return true;}
+        if(button==0 && !readOnly && !help && inCanvas(mx,my)){drawing=true;stroke.clear();stroke.add(new int[]{(int)mx,(int)my});return true;}
         return super.mouseClicked(mx,my,button);
     }
     @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){if(drawing){stroke.add(new int[]{(int)mx,(int)my});return true;}return super.mouseDragged(mx,my,button,dx,dy);}
@@ -100,6 +107,6 @@ public final class JournalScreen extends Screen {
         } catch(Exception e) { return ""; }
     }
     private static final class Parser {final String s;int i;Parser(String s){this.s=s;}boolean end(){return i==s.length();}double expression(){double n=term();while(i<s.length()){char c=s.charAt(i);if(c!='+'&&c!='-')break;i++;double b=term();n=c=='+'?n+b:n-b;}return n;}double term(){double n=factor();while(i<s.length()){char c=s.charAt(i);if(c!='×'&&c!='*'&&c!='÷'&&c!='/')break;i++;double b=factor();n=(c=='×'||c=='*')?n*b:n/b;}return n;}double factor(){int start=i;if(i<s.length()&&(s.charAt(i)=='-'||s.charAt(i)=='+'))i++;while(i<s.length()&&(Character.isDigit(s.charAt(i))||s.charAt(i)=='.'||s.charAt(i)==','))i++;if(start==i)throw new IllegalArgumentException();return Double.parseDouble(s.substring(start,i).replace(',','.'));}}
-    @Override public void onClose(){PacketDistributor.sendToServer(new JournalSavePayload(hand==InteractionHand.MAIN_HAND,new JournalData(pages)));super.onClose();}
+    @Override public void onClose(){if(!readOnly)PacketDistributor.sendToServer(new JournalSavePayload(hand==InteractionHand.MAIN_HAND,new JournalData(pages)));super.onClose();}
     @Override public boolean isPauseScreen(){return false;}
 }
