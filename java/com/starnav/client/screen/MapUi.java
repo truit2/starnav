@@ -92,6 +92,14 @@ final class MapUi {
         g.blit(texture, x, y, size, size, 0.0f, 0.0f, 16, 16, 16, 16);
     }
 
+    /** A whole texture of any size, 1 texel = 1 GUI pixel, drawn crisp; w/h smaller than the texture crop it. */
+    static void sprite(GuiGraphics g, ResourceLocation texture, int x, int y, int w, int h, int texW, int texH) {
+        Minecraft.getInstance().getTextureManager().getTexture(texture).setFilter(false, false);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(texture, x, y, 0.0f, 0.0f, w, h, texW, texH);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
     /** Icon centred in a box, one pixel lower when the box is pressed. */
     static void icon(GuiGraphics g, ResourceLocation texture, int x, int y, int w, int h, boolean pressed) {
         blit(g, texture, x + (w - 16) / 2, y + (h - 16) / 2 + (pressed ? 1 : 0), 16);
