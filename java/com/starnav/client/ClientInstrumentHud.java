@@ -26,12 +26,15 @@ import com.mojang.math.Axis;
 import com.starnav.NavMath;
 import com.starnav.item.AstrolabeItem;
 import com.starnav.item.ChronometerItem;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -81,8 +84,9 @@ public final class ClientInstrumentHud {
         int width = g.guiWidth();
         int height = g.guiHeight();
         int radius = Mth.clamp((int)(Math.min(width, height) / 24), (int)24, (int)30);
-        int cx = width / 2;
-        int cy = height - 50 - radius;
+        // Keep clear of the crosshair and the survival/hotbar overlays.
+        int cx = radius + 10;
+        int cy = radius + 10;
         RenderSystem.enableBlend();
         if (stack.getItem() instanceof ChronometerItem) {
             ClientInstrumentHud.drawChronometer(g, mc, (Player)player, cx, cy, radius, dt);
@@ -112,7 +116,7 @@ public final class ClientInstrumentHud {
         ClientInstrumentHud.drawHand(g, cx, cy, hourAngle, Math.round((float)r * 0.47f), Math.max(2, r / 19), -14608366);
         ClientInstrumentHud.drawHand(g, cx, cy, minuteAngle, Math.round((float)r * 0.72f), Math.max(2, r / 25), -3913929);
         ClientInstrumentHud.drawHub(g, cx, cy, Math.max(3, r / 12));
-        ClientInstrumentHud.drawCaption(g, mc, NavMath.referenceTime(player.level().getDayTime()), cx, cy + r + 5, r);
+        ClientInstrumentHud.drawCaption(g, mc, NavMath.referenceTime(player.level().getDayTime()), cx, cy + r + 8);
     }
 
     private static void drawAstrolabe(GuiGraphics g, Minecraft mc, Player player, int cx, int cy, int r, float dt) {
@@ -126,7 +130,7 @@ public final class ClientInstrumentHud {
         if (!night) {
             ClientInstrumentHud.drawHub(g, cx, cy, Math.max(3, r / 12));
             String msg = I18n.get((String)"starnav.astrolabe.need_night", (Object[])new Object[0]);
-            ClientInstrumentHud.drawMessagePlate(g, mc, cx, cy + r + 5, msg);
+            ClientInstrumentHud.drawMessagePlate(g, mc, cx, cy + r + 8, msg);
             return;
         }
         alidadeAngle = ClientInstrumentHud.approach(alidadeAngle, Mth.wrapDegrees((float)player.getYRot()), dt * 8.0f);
@@ -135,7 +139,7 @@ public final class ClientInstrumentHud {
         ClientInstrumentHud.drawHand(g, cx, cy, alidadeAngle, length - 3, Math.max(1, r / 31), -993376);
         ClientInstrumentHud.drawHand(g, cx, cy, alidadeAngle + 180.0f, length, Math.max(3, r / 17), -3913929);
         ClientInstrumentHud.drawHub(g, cx, cy, Math.max(3, r / 12));
-        ClientInstrumentHud.drawCaption(g, mc, astrolabeCaption(player.getZ()), cx, cy + r + 5, r);
+        ClientInstrumentHud.drawCaption(g, mc, astrolabeCaption(player.getZ()), cx, cy + r + 8);
     }
 
     static String astrolabeCaption(double z) {
@@ -219,20 +223,28 @@ public final class ClientInstrumentHud {
         ClientInstrumentHud.drawCircleAA(g, cx, cy, Math.max(1, radius / 2), -3913929);
     }
 
-    private static void drawCaption(GuiGraphics g, Minecraft mc, String text, int cx, int y, int r) {
-        int half = Math.max(27, Math.min(42, r + 8));
-        g.fill(cx - half - 1, y - 1, cx + half + 2, y + 11, -15594230);
-        g.fill(cx - half, y, cx + half + 1, y + 9, -2578090);
-        g.fill(cx - half + 2, y + 2, cx + half - 1, y + 7, -14608366);
-        g.drawCenteredString(mc.font, text, cx, y + 1, -993376);
+    private static void drawCaption(GuiGraphics g, Minecraft mc, String text, int cx, int y) {
+        ClientInstrumentHud.drawMessagePlate(g, mc, cx, y, text);
     }
 
     private static void drawMessagePlate(GuiGraphics g, Minecraft mc, int cx, int y, String text) {
-        int half = mc.font.width(text) / 2 + 6;
-        g.fill(cx - half - 1, y - 1, cx + half + 2, y + 11, -15594230);
-        g.fill(cx - half, y, cx + half + 1, y + 9, -2578090);
-        g.fill(cx - half + 2, y + 2, cx + half - 1, y + 7, -14608366);
-        g.drawCenteredString(mc.font, text, cx, y + 1, -993376);
+        // One-pixel brass frame, two pixels of dark padding around every line.
+        int maxTextWidth = Math.min(180, g.guiWidth() - 14);
+        List<FormattedCharSequence> lines = mc.font.split(Component.literal(text), maxTextWidth);
+        int textWidth = 0;
+        for (FormattedCharSequence line : lines) {
+            textWidth = Math.max(textWidth, mc.font.width(line));
+        }
+        int width = Math.max(54, textWidth + 6);
+        int height = lines.size() * mc.font.lineHeight + 6;
+        int left = Mth.clamp(cx - width / 2, 4, g.guiWidth() - width - 4);
+        g.fill(left, y, left + width, y + height, BRASS);
+        g.fill(left + 1, y + 1, left + width - 1, y + height - 1, INK);
+        for (int i = 0; i < lines.size(); ++i) {
+            FormattedCharSequence line = lines.get(i);
+            g.drawString(mc.font, line, left + (width - mc.font.width(line)) / 2,
+                    y + 3 + i * mc.font.lineHeight, IVORY, false);
+        }
     }
 
     private static void drawHand(GuiGraphics g, int cx, int cy, float angle, int length, int width, int color) {
