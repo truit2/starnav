@@ -28,8 +28,6 @@ import net.minecraft.world.level.Level;
 
 public class AstrolabeItem
 extends Item {
-    public static final int PARALLEL_WIDTH = 256;
-
     public AstrolabeItem(Item.Properties properties) {
         super(properties);
     }
@@ -44,7 +42,6 @@ extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (!NavMath.isNight(level)) {
-            player.displayClientMessage((Component)Component.translatable((String)"starnav.astrolabe.need_night"), true);
             return InteractionResultHolder.fail(stack);
         }
         if (!NavMath.canSeeSky(level, player)) {

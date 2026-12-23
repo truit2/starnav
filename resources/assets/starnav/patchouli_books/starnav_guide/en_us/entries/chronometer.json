@@ -4,7 +4,7 @@
   "category": "starnav:navigation",
   "sortnum": 4,
   "pages": [
-    { "type": "patchouli:text", "text": "$(bold)The chronometer$() always shows a single reference (world) time - the same everywhere on the map, like Greenwich time once was for sailors." },
+    { "type": "patchouli:text", "text": "$(bold)The chronometer$() always shows a single reference (world) time - the same everywhere on the map, like Greenwich time once was for sailors.$(br2)Hold it to read the display; right-click no longer repeats the time in the action bar. F1 hides it. With a chronometer or astrolabe in each hand, only the main-hand instrument is shown." },
     { "type": "patchouli:text", "text": "$(bold)Finding your longitude (X):$()$(br2)1. Stand still and wait for the sundial's \"local apparent noon\" message$(br)2. At that moment, check the chronometer$(br)3. Divide the difference in hours between reference time and 12:00 by the hours-per-15\u00b0 ratio (a day = 24000 ticks = 360\u00b0)$(br2)If the chronometer runs ahead of local noon, you're east of the prime meridian (X=0); if behind, you're west." },
     { "type": "patchouli:text", "text": "$(bold)Exact formula:$()$(br2)dH = chronometer time at local noon - 12:00 (hours, positive if past noon)$(br)X = dH \u00d7 1500 (blocks)$(br2)$(bold)Worked example:$()$(br)Local noon hits, chronometer reads 12:12 (dH = +0.2h)$(br)X = 0.2 \u00d7 1500 = 300 blocks east of the origin meridian." },
     { "type": "patchouli:crafting", "recipe": "starnav:chronometer", "text": "A precision mechanism in a brass case." }

@@ -135,8 +135,12 @@ public final class ClientInstrumentHud {
         ClientInstrumentHud.drawHand(g, cx, cy, alidadeAngle, length - 3, Math.max(1, r / 31), -993376);
         ClientInstrumentHud.drawHand(g, cx, cy, alidadeAngle + 180.0f, length, Math.max(3, r / 17), -3913929);
         ClientInstrumentHud.drawHub(g, cx, cy, Math.max(3, r / 12));
-        int parallel = Math.floorDiv((int)Math.round(player.getZ()), 256);
-        ClientInstrumentHud.drawCaption(g, mc, Math.abs(parallel) + "\u00b0 " + (parallel < 0 ? "N" : "S"), cx, cy + r + 5, r);
+        ClientInstrumentHud.drawCaption(g, mc, astrolabeCaption(player.getZ()), cx, cy + r + 5, r);
+    }
+
+    static String astrolabeCaption(double z) {
+        double latitude = NavMath.latitudeDeg(z);
+        return Math.round(Math.abs(latitude)) + "\u00b0 " + (latitude < 0.0 ? "S" : "N");
     }
 
     private static void drawDial(GuiGraphics g, int cx, int cy, int r, int rim, int face) {
