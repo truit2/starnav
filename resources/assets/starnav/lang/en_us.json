@@ -40,7 +40,7 @@
   "starnav.astrolabe.reading": "You are near the %s parallel (%s)",
   "starnav.sundial.no_sun": "The gnomon needs open sky and sunlight",
   "starnav.sundial.night": "A sundial is useless at night",
-  "starnav.sundial.reading": "The shadow points %s. Local time ~%s",
+  "starnav.sundial.reading": "Local time ~%2$s\nShadow: %1$s",
   "starnav.sundial.noon": "Almost no shadow — it is noon. Time ~%s",
   "starnav.dir.n": "north",
   "starnav.dir.ne": "northeast",
