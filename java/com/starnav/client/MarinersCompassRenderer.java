@@ -32,7 +32,7 @@ public final class MarinersCompassRenderer extends BlockEntityWithoutLevelRender
             return 0.0f;
         }
         return EngravedCompassItem.isMagneticFieldPresent(player.level())
-            ? -Mth.wrapDegrees(player.getYRot() - 180.0f)
+            ? Mth.wrapDegrees(player.getYRot() - 180.0f)
             : (float) player.level().getGameTime() * 23.0f % 360.0f;
     }
 
