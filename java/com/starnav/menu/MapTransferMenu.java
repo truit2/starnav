@@ -39,6 +39,13 @@ extends AbstractContainerMenu {
     public static final int SOURCE_SLOT = 0;
     public static final int TARGET_SLOT = 1;
     private static final int PLAYER_START = 2;
+    /** Slot positions, shared with MapTransferScreen's layout. */
+    public static final int SOURCE_X = 10;
+    public static final int TARGET_X = 346;
+    public static final int MAP_SLOT_Y = 22;
+    public static final int INVENTORY_X = 105;
+    public static final int INVENTORY_Y = 150;
+    public static final int HOTBAR_Y = 208;
     private final Container maps = new SimpleContainer(2);
     private final ContainerLevelAccess access;
 
@@ -49,15 +56,15 @@ extends AbstractContainerMenu {
     public MapTransferMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
         super((MenuType)ModMenus.MAP_TRANSFER.get(), containerId);
         this.access = access;
-        this.addSlot(new MapSlot(this.maps, 0, 14, 18));
-        this.addSlot(new MapSlot(this.maps, 1, 342, 18));
+        this.addSlot(new MapSlot(this.maps, 0, SOURCE_X, MAP_SLOT_Y));
+        this.addSlot(new MapSlot(this.maps, 1, TARGET_X, MAP_SLOT_Y));
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
-                this.addSlot(new Slot((Container)inventory, col + row * 9 + 9, 105 + col * 18, 194 + row * 18));
+                this.addSlot(new Slot((Container)inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; ++col) {
-            this.addSlot(new Slot((Container)inventory, col, 105 + col * 18, 252));
+            this.addSlot(new Slot((Container)inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
         }
     }
 
