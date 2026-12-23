@@ -22,6 +22,10 @@ sourceSets {
         java.srcDirs = ['java']
         resources.srcDirs = ['resources']
     }
+    test {
+        java.srcDirs = ['test/java']
+        resources.srcDirs = ['test/resources']
+    }
 }
 
 neoForge {
@@ -38,6 +42,9 @@ neoForge {
     mods {
         starnav { sourceSet sourceSets.main }
     }
+
+    // Lets plain JUnit tests use Minecraft classes.
+    addModdingDependenciesTo(sourceSets.test)
 }
 
 dependencies {
@@ -46,6 +53,14 @@ dependencies {
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    testImplementation(platform('org.junit:junit-bom:5.13.4'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
