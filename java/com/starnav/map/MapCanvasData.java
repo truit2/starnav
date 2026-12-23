@@ -12,9 +12,14 @@
 package com.starnav.map;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.datafixers.util.Pair;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.starnav.map.MapMarker;
 import io.netty.buffer.ByteBuf;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -26,6 +31,7 @@ import net.minecraft.network.codec.StreamCodec;
 public final class MapCanvasData {
     public static final int TILE = 32;
     public static final int TILE_PIXELS = 1024;
+    private static final int MAX_PIXEL_BYTES = 1 + TILE_PIXELS * Integer.BYTES;
     public static final int MAX_TILES = 4096;
     public static final int MAX_MARKERS = 512;
     public static final int NO_COMPASS_POSITION = Integer.MIN_VALUE;
@@ -36,9 +42,9 @@ public final class MapCanvasData {
         for (Map.Entry<Long, int[]> entry : data.tiles.entrySet()) {
             buffer.writeInt(MapCanvasData.unpackX(entry.getKey()));
             buffer.writeInt(MapCanvasData.unpackY(entry.getKey()));
-            for (int pixel : entry.getValue()) {
-                buffer.writeInt(pixel);
-            }
+            byte[] encoded = encodePixels(entry.getValue()).array();
+            buffer.writeShort(encoded.length);
+            buffer.writeBytes(encoded);
         }
         buffer.writeInt(data.markers.size());
         for (MapMarker marker : data.markers) {
@@ -56,10 +62,14 @@ public final class MapCanvasData {
         for (int i = 0; i < tileCount; ++i) {
             int tx = buffer.readInt();
             int ty = buffer.readInt();
-            int[] pixels = new int[1024];
-            for (int j = 0; j < 1024; ++j) {
-                pixels[j] = buffer.readInt();
+            int length = buffer.readUnsignedShort();
+            if (length < 1 || length > MAX_PIXEL_BYTES || length > buffer.readableBytes()) {
+                throw new IllegalArgumentException("Bad tile byte count: " + length);
             }
+            // The bound is checked before allocating or reading the encoded tile.
+            byte[] encoded = new byte[length];
+            buffer.readBytes(encoded);
+            int[] pixels = decodePixels(ByteBuffer.wrap(encoded));
             tiles.put(MapCanvasData.pack(tx, ty), pixels);
         }
         int markerCount = buffer.readInt();
@@ -233,12 +243,112 @@ public final class MapCanvasData {
         return hash;
     }
 
+    // One mode byte, followed by raw ARGB ints or (unsigned short length, ARGB) runs.
+    // Pick RLE only when smaller: even incompressible tiles cost at most three extra
+    // bytes on the wire (mode plus length), independently of their colour count.
+    private static ByteBuffer encodePixels(int[] pixels) {
+        int runs = 1;
+        for (int i = 1; i < TILE_PIXELS; i++) {
+            if (pixels[i] != pixels[i - 1]) runs++;
+        }
+        boolean rle = runs * 6 < TILE_PIXELS * Integer.BYTES;
+        ByteBuffer bytes = ByteBuffer.allocate(1 + (rle ? runs * 6 : TILE_PIXELS * Integer.BYTES));
+        bytes.put((byte)(rle ? 1 : 0));
+        if (rle) {
+            for (int i = 0; i < TILE_PIXELS;) {
+                int end = i + 1;
+                while (end < TILE_PIXELS && pixels[end] == pixels[i]) end++;
+                bytes.putShort((short)(end - i)).putInt(pixels[i]);
+                i = end;
+            }
+        } else {
+            for (int pixel : pixels) bytes.putInt(pixel);
+        }
+        return bytes.flip();
+    }
+
+    private static int[] decodePixels(ByteBuffer input) {
+        ByteBuffer bytes = input.duplicate();
+        if (!bytes.hasRemaining() || bytes.remaining() > MAX_PIXEL_BYTES) {
+            throw new IllegalArgumentException("Bad tile byte count: " + bytes.remaining());
+        }
+        int mode = Byte.toUnsignedInt(bytes.get());
+        if (mode == 0) {
+            if (bytes.remaining() != TILE_PIXELS * Integer.BYTES) {
+                throw new IllegalArgumentException("Bad raw tile length");
+            }
+            int[] pixels = new int[TILE_PIXELS];
+            for (int i = 0; i < TILE_PIXELS; i++) pixels[i] = bytes.getInt();
+            return pixels;
+        }
+        if (mode != 1 || bytes.remaining() == 0 || bytes.remaining() % 6 != 0) {
+            throw new IllegalArgumentException("Bad tile encoding");
+        }
+        int[] pixels = new int[TILE_PIXELS];
+        int offset = 0;
+        while (bytes.hasRemaining()) {
+            int length = Short.toUnsignedInt(bytes.getShort());
+            int colour = bytes.getInt();
+            if (length == 0 || length > TILE_PIXELS - offset) {
+                throw new IllegalArgumentException("Bad tile run length: " + length);
+            }
+            Arrays.fill(pixels, offset, offset + length, colour);
+            offset += length;
+        }
+        if (offset != TILE_PIXELS) throw new IllegalArgumentException("Incomplete tile runs");
+        return pixels;
+    }
+
+    private static DataResult<int[]> readPixels(Either<ByteBuffer, IntStream> encoded) {
+        return encoded.map(bytes -> {
+            try {
+                return DataResult.success(decodePixels(bytes));
+            } catch (IllegalArgumentException e) {
+                return DataResult.error(e::getMessage);
+            }
+        }, stream -> {
+            // Old saves use p: an int array. Preserve the old zero-padding for
+            // short arrays, but never materialize unbounded streams.
+            int[] pixels = stream.limit(TILE_PIXELS + 1L).toArray();
+            if (pixels.length > TILE_PIXELS) return DataResult.error(() -> "Oversized legacy tile");
+            return DataResult.success(Arrays.copyOf(pixels, TILE_PIXELS));
+        });
+    }
+
+    // Check list length before decoding any elements, keeping at most max + 1
+    // references even when the input contains an oversized list.
+    private static <E> Codec<List<E>> boundedList(Codec<E> element, int max) {
+        return new Codec<>() {
+            public <T> DataResult<Pair<List<E>, T>> decode(DynamicOps<T> ops, T input) {
+                return ops.getStream(input).flatMap(stream -> {
+                    List<T> values = stream.limit(max + 1L).toList();
+                    if (values.size() > max) return DataResult.error(() -> "Too many map entries");
+                    List<E> decoded = new ArrayList<>(values.size());
+                    for (T value : values) {
+                        DataResult<E> entry = element.parse(ops, value);
+                        if (entry.result().isEmpty()) return DataResult.error(() -> "Invalid map entry");
+                        decoded.add(entry.result().orElseThrow());
+                    }
+                    return DataResult.success(Pair.of(decoded, ops.empty()));
+                });
+            }
+
+            public <T> DataResult<T> encode(List<E> input, DynamicOps<T> ops, T prefix) {
+                if (input.size() > max) return DataResult.error(() -> "Too many map entries");
+                return element.listOf().encode(input, ops, prefix);
+            }
+        };
+    }
+
     private record Tile(int x, int y, int[] pixels) {
-        static final Codec<Tile> CODEC = RecordCodecBuilder.<Tile>create(instance -> instance.group(Codec.INT.fieldOf("x").forGetter(Tile::x), Codec.INT.fieldOf("y").forGetter(Tile::y), Codec.INT_STREAM.fieldOf("p").forGetter(tile -> IntStream.of(tile.pixels()))).apply(instance, (x, y, pixels) -> new Tile(x, y, pixels.toArray())));
+        private static final com.mojang.serialization.MapCodec<int[]> PIXELS =
+                Codec.mapEither(Codec.BYTE_BUFFER.fieldOf("c"), Codec.INT_STREAM.fieldOf("p"))
+                        .flatXmap(MapCanvasData::readPixels,
+                                pixels -> DataResult.success(Either.left(encodePixels(pixels))));
+        static final Codec<Tile> CODEC = RecordCodecBuilder.<Tile>create(instance -> instance.group(Codec.INT.fieldOf("x").forGetter(Tile::x), Codec.INT.fieldOf("y").forGetter(Tile::y), PIXELS.forGetter(Tile::pixels)).apply(instance, Tile::new));
     }
 
     private record Storage(List<Tile> tiles, List<MapMarker> markers, int compassX, int compassY, boolean compassDocked) {
-        static final Codec<Storage> CODEC = RecordCodecBuilder.<Storage>create(instance -> instance.group(Tile.CODEC.listOf().fieldOf("tiles").forGetter(Storage::tiles), MapMarker.CODEC.listOf().optionalFieldOf("markers", List.of()).forGetter(Storage::markers), Codec.INT.optionalFieldOf("compass_x", Integer.MIN_VALUE).forGetter(Storage::compassX), Codec.INT.optionalFieldOf("compass_y", Integer.MIN_VALUE).forGetter(Storage::compassY), Codec.BOOL.optionalFieldOf("compass_docked", false).forGetter(Storage::compassDocked)).apply(instance, Storage::new));
+        static final Codec<Storage> CODEC = RecordCodecBuilder.<Storage>create(instance -> instance.group(boundedList(Tile.CODEC, MAX_TILES).fieldOf("tiles").forGetter(Storage::tiles), boundedList(MapMarker.CODEC, MAX_MARKERS).optionalFieldOf("markers", List.of()).forGetter(Storage::markers), Codec.INT.optionalFieldOf("compass_x", Integer.MIN_VALUE).forGetter(Storage::compassX), Codec.INT.optionalFieldOf("compass_y", Integer.MIN_VALUE).forGetter(Storage::compassY), Codec.BOOL.optionalFieldOf("compass_docked", false).forGetter(Storage::compassDocked)).apply(instance, Storage::new));
     }
 }
-

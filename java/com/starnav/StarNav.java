@@ -38,7 +38,7 @@ public final class StarNav {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(MapSavePayload.TYPE, MapSavePayload.STREAM_CODEC, MapSavePayload::handle);
         registrar.playToServer(MapTransferPayload.TYPE, MapTransferPayload.STREAM_CODEC, MapTransferPayload::handle);
         registrar.playToServer(JournalSavePayload.TYPE, JournalSavePayload.STREAM_CODEC, JournalSavePayload::handle);
