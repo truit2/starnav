@@ -15,7 +15,6 @@
  */
 package com.starnav.item;
 
-import com.starnav.NavMath;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -34,8 +33,6 @@ extends Item {
 
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        String time = NavMath.referenceTime(level.getDayTime());
-        player.displayClientMessage((Component)Component.translatable((String)"starnav.chronometer.reading", (Object[])new Object[]{time}), true);
         return InteractionResultHolder.success(stack);
     }
 
