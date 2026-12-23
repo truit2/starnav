@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:obj",
+  "model": "starnav:models/item/mariners_compass.obj",
+  "flip_v": true,
+  "emissive_ambient": false,
+  "render_type": "minecraft:cutout",
+  "gui_light": "front",
+  "textures": {
+    "atlas": "starnav:item/obj/mariners_compass",
+    "particle": "starnav:item/obj/mariners_compass"
+  },
+  "visibility": {
+    "rose": false
+  }
+}

@@ -1,6 +1,6 @@
 {
   "parent": "starnav:item/chronometer_base",
-  "textures": {
-    "hand": "starnav:item/chronometer/hand_00"
+  "visibility": {
+    "hand_00": true
   }
 }
